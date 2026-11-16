@@ -1,0 +1,100 @@
+<div class="min-h-dvh">
+  @if (menuOpen()) {
+    <div class="fixed inset-0 z-30 animate-fade-in bg-slate-900/40 backdrop-blur-sm lg:hidden" (click)="closeMenu()"></div>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 transition-transform duration-300 ease-out lg:translate-x-0"
+    [class]="menuOpen() ? 'translate-x-0' : '-translate-x-full'"
+  >
+    <div class="flex items-center justify-between px-2">
+      <a routerLink="/dashboard" class="flex items-center gap-2.5" (click)="closeMenu()">
+        <span class="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/30">
+          <app-icon name="package" [size]="20" />
+        </span>
+        <span class="text-lg font-semibold tracking-tight text-slate-900">Inventory<span class="text-indigo-600">Control</span></span>
+      </a>
+      <button type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Fechar menu" (click)="closeMenu()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <nav class="mt-8 flex flex-col gap-1">
+      <p class="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">Menu</p>
+      @for (item of nav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="!bg-indigo-50 !text-indigo-700"
+          class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          (click)="closeMenu()"
+        >
+          <app-icon [name]="item.icon" class="transition-transform group-hover:scale-110" />
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="mt-auto space-y-4">
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 p-4 text-white">
+        <div class="absolute -top-6 -right-6 size-20 rounded-full bg-white/10"></div>
+        <div class="absolute -bottom-8 -left-4 size-16 rounded-full bg-white/10"></div>
+        <p class="relative text-sm font-semibold">Estoque baixo?</p>
+        <p class="relative mt-1 text-xs text-indigo-100">Registre uma entrada e mantenha seus produtos acima do mínimo.</p>
+        <a
+          routerLink="/movimentacoes"
+          class="relative mt-3 inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-white/25"
+          (click)="closeMenu()"
+        >
+          <app-icon name="plus" [size]="14" /> Nova movimentação
+        </a>
+      </div>
+
+      <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+        <span class="grid size-9 place-items-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">AD</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium text-slate-900">Admin</p>
+          <p class="truncate text-xs text-slate-500">Administrador</p>
+        </div>
+        <a routerLink="/login" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" aria-label="Sair">
+          <app-icon name="logout" [size]="18" />
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <div class="lg:pl-64">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md sm:px-8">
+      <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Abrir menu" (click)="menuOpen.set(true)">
+        <app-icon name="menu" />
+      </button>
+
+      <label class="relative hidden w-full max-w-sm sm:block">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+          <app-icon name="search" [size]="18" />
+        </span>
+        <input
+          type="search"
+          placeholder="Buscar produtos, categorias..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-10 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100"
+        />
+      </label>
+
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" class="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Notificações">
+          <app-icon name="bell" />
+          <span class="absolute top-1.5 right-1.5 flex size-2">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
+            <span class="relative inline-flex size-2 rounded-full bg-rose-500"></span>
+          </span>
+        </button>
+        <span class="grid size-9 place-items-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">AD</span>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>
