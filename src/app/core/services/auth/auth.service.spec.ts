@@ -5,8 +5,7 @@ import { provideRouter, Router } from '@angular/router'
 import { API_URL } from '@/app/core/config'
 import { AuthService } from './auth.service'
 import { ADMIN_CLAIMS, fakeJwt, inOneHour } from './auth.testing'
-
-const STORAGE_KEY = 'inventory-control.session'
+import { SESSION_STORAGE_KEY as STORAGE_KEY } from './auth.utils'
 
 describe('AuthService', () => {
   beforeEach(() => {

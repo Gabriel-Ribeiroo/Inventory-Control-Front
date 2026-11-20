@@ -3,9 +3,14 @@ import { computed, inject, Injectable, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { Observable, tap } from 'rxjs'
 import { API_URL } from '@/app/core/config'
-import { AuthUser, LoginResponse, Session } from './auth.models'
-
-const STORAGE_KEY = 'inventory-control.session'
+import { LoginResponse, Session } from './auth.models'
+import {
+  clearStoredSession,
+  createSession,
+  isExpired,
+  readStoredSession,
+  storeSession,
+} from './auth.utils'
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -23,61 +28,19 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>(`${API_URL}/api/users/login`, { email, password })
-      .pipe(tap((res) => this.start(res)))
+    return this.http.post<LoginResponse>(`${API_URL}/api/users/login`, { email, password }).pipe(
+      tap((res) => {
+        const session = createSession(res)
+        this.session.set(session)
+        storeSession(session)
+      }),
+    )
   }
 
   logout(): void {
-    this.clear()
+    this.session.set(null)
+    clearStoredSession()
     // replaceUrl: going "back" after logging out must not reopen a protected page
     this.router.navigateByUrl('/login', { replaceUrl: true })
   }
-
-  private start(res: LoginResponse): void {
-    const session: Session = {
-      token: res.token,
-      expiresAt: res.expiresAt,
-      user: decodeUser(res.token),
-    }
-    this.session.set(session)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    } catch {
-      // Storage unavailable (private mode, blocked): the session lasts until the page reloads
-    }
-  }
-
-  private clear(): void {
-    this.session.set(null)
-    try {
-      localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // Nothing to clean up
-    }
-  }
-}
-
-function readStoredSession(): Session | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const session = JSON.parse(raw) as Session
-    return isExpired(session) ? null : session
-  } catch {
-    return null
-  }
-}
-
-function isExpired(session: Session): boolean {
-  return new Date(session.expiresAt).getTime() <= Date.now()
-}
-
-/** Reads the claims from the JWT payload. The signature is checked by the back-end, not here. */
-function decodeUser(token: string): AuthUser {
-  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-  const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
-  const claims = JSON.parse(new TextDecoder().decode(bytes))
-
-  return { id: claims.sub, name: claims.name, email: claims.email, role: claims.role }
 }
