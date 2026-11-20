@@ -1,15 +1,20 @@
 import { Routes } from '@angular/router'
+import { authGuard, guestGuard } from './core/services/auth/auth.guards'
 import { Shell } from './layout/shell/shell'
 
 export const routes: Routes = [
   {
     path: 'login',
     title: 'Entrar · Inventory Control',
+    canActivate: [guestGuard],
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
     path: '',
     component: Shell,
+    // canActivateChild re-checks on every navigation inside the shell, catching a token that expired meanwhile
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
