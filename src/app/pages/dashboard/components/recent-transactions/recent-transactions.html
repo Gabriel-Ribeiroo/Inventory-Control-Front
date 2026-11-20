@@ -1,0 +1,47 @@
+<div class="flex items-center justify-between p-6 pb-4">
+  <div>
+    <h3 class="font-semibold text-slate-900">Movimentações recentes</h3>
+    <p class="text-sm text-slate-500">As últimas entradas e saídas registradas</p>
+  </div>
+  <a
+    routerLink="/movimentacoes"
+    class="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-500"
+  >
+    Ver todas <app-icon name="chevron-right" [size]="16" />
+  </a>
+</div>
+
+<ul class="divide-y divide-slate-100">
+  @for (item of recent(); track item.transaction.id) {
+    @let isInput = item.transaction.type === TransactionType.Input;
+    <li class="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-slate-50">
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-xl"
+        [class]="isInput ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'"
+      >
+        <app-icon [name]="isInput ? 'arrow-in' : 'arrow-out'" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-slate-900">{{ item.productName }}</p>
+        <p class="truncate text-xs text-slate-500">
+          {{ item.username }} · {{ item.transaction.createdAt | date: 'dd/MM HH:mm' }}
+          @if (item.transaction.description) {
+            · {{ item.transaction.description }}
+          }
+        </p>
+      </div>
+      <span
+        class="hidden rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex"
+        [class]="isInput ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+      >
+        {{ isInput ? 'Entrada' : 'Saída' }}
+      </span>
+      <span
+        class="w-14 text-right text-sm font-semibold"
+        [class]="isInput ? 'text-emerald-600' : 'text-amber-600'"
+      >
+        {{ isInput ? '+' : '−' }}{{ item.transaction.quantity }}
+      </span>
+    </li>
+  }
+</ul>
