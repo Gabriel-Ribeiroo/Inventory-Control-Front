@@ -4,6 +4,14 @@ export enum TransactionType {
   Output = 2,
 }
 
+/** Mirrors Core.Domain.Category.Category. */
+export interface Category {
+  id: string
+  name: string
+  description: string | null
+  isActive: boolean
+}
+
 /** Mirrors Core.Domain.Product.Product. */
 export interface Product {
   id: string

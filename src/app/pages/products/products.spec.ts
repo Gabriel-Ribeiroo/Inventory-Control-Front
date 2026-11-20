@@ -1,0 +1,119 @@
+import { provideHttpClient } from '@angular/common/http'
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
+import { signal } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { API_URL } from '@/app/core/config'
+import { Category, Product } from '@/app/core/models'
+import { AuthService } from '@/app/core/services/auth/auth.service'
+import { Products } from './products'
+
+const categories: Category[] = [
+  { id: 'c-1', name: 'Ferramentas', description: null, isActive: true },
+]
+
+const products: Product[] = Array.from({ length: 12 }, (_, i) => ({
+  id: `p-${i + 1}`,
+  name: `Produto ${String(i + 1).padStart(2, '0')}`,
+  barcode: `78900000000${String(i + 1).padStart(2, '0')}`,
+  price: 10,
+  minimumStock: 5,
+  currentStock: i === 0 ? 0 : 10,
+  categoryId: 'c-1',
+  isActive: true,
+}))
+
+describe('Products', () => {
+  async function setup(role: 'Admin' | 'Operator' = 'Admin') {
+    await TestBed.configureTestingModule({
+      imports: [Products],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { user: signal({ role }) } },
+      ],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(Products)
+    const http = TestBed.inject(HttpTestingController)
+    const element = fixture.nativeElement as HTMLElement
+
+    const respond = async () => {
+      http.expectOne(`${API_URL}/api/products`).flush({ products })
+      http.expectOne(`${API_URL}/api/categories`).flush({ categories })
+      await fixture.whenStable()
+    }
+    const rows = () =>
+      [...element.querySelectorAll('tbody tr')].map((tr) => tr.textContent!.replace(/\s+/g, ' '))
+
+    return { fixture, http, element, respond, rows }
+  }
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify())
+
+  it('loads products and categories from the API and paginates them', async () => {
+    const { element, respond, rows } = await setup()
+    await respond()
+
+    expect(rows()).toHaveLength(10)
+    expect(rows()[0]).toContain('Produto 01')
+    expect(rows()[0]).toContain('Ferramentas')
+    expect(rows()[0]).toContain('Sem estoque')
+    expect(element.textContent).toContain('Mostrando 1–10 de 12')
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.click()
+    TestBed.tick()
+
+    expect(rows()).toHaveLength(2)
+    expect(rows()[1]).toContain('Produto 12')
+  })
+
+  it('filters by the search box', async () => {
+    const { element, respond, rows } = await setup()
+    await respond()
+
+    const input = element.querySelector<HTMLInputElement>('input[type="search"]')!
+    input.value = 'produto 07'
+    input.dispatchEvent(new Event('input'))
+    TestBed.tick()
+
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Produto 07')
+  })
+
+  it('shows the error with a retry when the API fails', async () => {
+    const { element, http, fixture } = await setup()
+    http
+      .expectOne(`${API_URL}/api/products`)
+      .flush(null, { status: 500, statusText: 'Server Error' })
+    http.expectOne(`${API_URL}/api/categories`)
+    await fixture.whenStable()
+
+    expect(element.textContent).toContain('Não foi possível carregar os produtos')
+  })
+
+  it('lets an admin deactivate a product', async () => {
+    const { element, http, respond, rows } = await setup('Admin')
+    await respond()
+
+    const button = [...element.querySelectorAll<HTMLButtonElement>('tbody button')].find((b) =>
+      b.textContent!.includes('Desativar'),
+    )!
+    button.click()
+    TestBed.tick()
+
+    const req = http.expectOne(`${API_URL}/api/products/p-1/deactivate`)
+    expect(req.request.method).toBe('PATCH')
+    req.flush(null, { status: 204, statusText: 'No Content' })
+    TestBed.tick()
+
+    expect(rows()[0]).toContain('Inativo')
+  })
+
+  it('hides the actions column from operators', async () => {
+    const { element, respond } = await setup('Operator')
+    await respond()
+
+    expect(element.querySelector('thead')!.textContent).not.toContain('Ações')
+    expect(element.querySelector('tbody button')).toBeNull()
+  })
+})

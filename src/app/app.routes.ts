@@ -25,12 +25,7 @@ export const routes: Routes = [
       {
         path: 'produtos',
         title: 'Produtos · Inventory Control',
-        loadComponent: () => import('./pages/placeholder/placeholder').then((m) => m.Placeholder),
-        data: {
-          heading: 'Produtos',
-          description:
-            'Aqui vai ficar a listagem de produtos, com cadastro, estoque atual e ativação.',
-        },
+        loadComponent: () => import('./pages/products/products').then((m) => m.Products),
       },
       {
         path: 'categorias',

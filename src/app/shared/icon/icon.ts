@@ -20,6 +20,12 @@ const ICONS = {
   plus: ['M12 5v14', 'M5 12h14'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
   'chevron-right': ['M9 18l6-6-6-6'],
+  'chevron-left': ['M15 18l-6-6 6-6'],
+  'chevron-up': ['M18 15l-6-6-6 6'],
+  'chevron-down': ['M6 9l6 6 6-6'],
+  'chevron-up-down': ['M7 15l5 5 5-5', 'M7 9l5-5 5 5'],
+  refresh: ['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v6h-6'],
+  dollar: ['M12 2v20', 'M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],
   mail: [
     'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
     'M22 6l-10 7L2 6',

@@ -1,0 +1,91 @@
+import { Product } from '@/app/core/models'
+import { SortDirection } from '@/app/shared/components/table/table'
+
+export type StockLevel = 'out' | 'low' | 'ok'
+export type StatusFilter = 'all' | 'active' | 'inactive' | 'low'
+export type SortKey = 'name' | 'category' | 'price' | 'currentStock'
+
+export interface ProductSort {
+  key: SortKey
+  direction: SortDirection
+}
+
+export interface ProductFilters {
+  search: string
+  categoryId: string
+  status: StatusFilter
+}
+
+export interface ProductSummary {
+  total: number
+  active: number
+  lowStock: number
+  stockValue: number
+}
+
+/** "out" with no units, "low" below the minimum, "ok" otherwise. */
+export function stockLevel(product: Pick<Product, 'currentStock' | 'minimumStock'>): StockLevel {
+  if (product.currentStock <= 0) return 'out'
+  if (product.currentStock < product.minimumStock) return 'low'
+  return 'ok'
+}
+
+/** Active product that needs restocking (no units or below the minimum). */
+export function needsRestock(product: Product): boolean {
+  return product.isActive && stockLevel(product) !== 'ok'
+}
+
+export function summarize(products: Product[]): ProductSummary {
+  return {
+    total: products.length,
+    active: products.filter((p) => p.isActive).length,
+    lowStock: products.filter(needsRestock).length,
+    stockValue: products.reduce((sum, p) => sum + p.price * p.currentStock, 0),
+  }
+}
+
+/** Searches by name or barcode (case and accent insensitive) and applies the category and status filters. */
+export function filterProducts(products: Product[], filters: ProductFilters): Product[] {
+  const term = normalize(filters.search.trim())
+
+  return products.filter((p) => {
+    if (term && !normalize(p.name).includes(term) && !p.barcode.includes(term)) return false
+    if (filters.categoryId && p.categoryId !== filters.categoryId) return false
+    if (filters.status === 'active') return p.isActive
+    if (filters.status === 'inactive') return !p.isActive
+    if (filters.status === 'low') return needsRestock(p)
+    return true
+  })
+}
+
+/** Returns a sorted copy. `categoryName` resolves the category column, which is sorted by name, not by id. */
+export function sortProducts(
+  products: Product[],
+  sort: ProductSort,
+  categoryName: (id: string) => string,
+): Product[] {
+  const value = (p: Product): string | number =>
+    sort.key === 'category' ? categoryName(p.categoryId) : p[sort.key]
+  const factor = sort.direction === 'asc' ? 1 : -1
+
+  return [...products].sort((a, b) => {
+    const va = value(a)
+    const vb = value(b)
+    const result =
+      typeof va === 'number' && typeof vb === 'number'
+        ? va - vb
+        : String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base' })
+    return result * factor
+  })
+}
+
+/** Clicking the sorted column flips its direction; clicking another column sorts it ascending. */
+export function nextSort(current: ProductSort, key: SortKey): ProductSort {
+  if (current.key !== key) return { key, direction: 'asc' }
+  return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+}
+
+function normalize(text: string): string {
+  // NFD splits "ç" into "c" + a combining mark (\p{M}), which is then dropped
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
