@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { DashboardData } from '../../../../core/data/dashboard-data';
-import { Icon } from '../../../../shared/icon/icon';
-import { WarehouseIllustration } from '../../../../shared/illustrations/warehouse-illustration';
-import { sumMovements } from '../../dashboard.utils';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core'
+import { RouterLink } from '@angular/router'
+import { DashboardData } from '@/app/core/data/dashboard-data'
+import { Icon } from '@/app/shared/icon/icon'
+import { WarehouseIllustration } from '@/app/shared/illustrations/warehouse-illustration'
+import { sumMovements } from '@/app/pages/dashboard/dashboard.utils'
 
 @Component({
   selector: 'app-hero',
@@ -16,9 +16,9 @@ import { sumMovements } from '../../dashboard.utils';
   },
 })
 export class Hero {
-  private readonly data = inject(DashboardData);
+  private readonly data = inject(DashboardData)
 
-  protected readonly lowStock = this.data.lowStock;
+  protected readonly lowStock = this.data.lowStock
 
-  protected readonly weekTotals = computed(() => sumMovements(this.data.weeklyMovements()));
+  protected readonly weekTotals = computed(() => sumMovements(this.data.weeklyMovements()))
 }

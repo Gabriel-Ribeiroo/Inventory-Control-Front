@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core'
 
 /** Flat illustration of a stock shelf with boxes, used on the dashboard hero and the login page. */
 @Component({
@@ -45,11 +45,27 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 
       <!-- floating boxes -->
       <g class="animate-float [transform-box:fill-box]">
-        <rect x="270" y="22" width="30" height="30" rx="5" fill="#fde68a" transform="rotate(12 285 37)" />
+        <rect
+          x="270"
+          y="22"
+          width="30"
+          height="30"
+          rx="5"
+          fill="#fde68a"
+          transform="rotate(12 285 37)"
+        />
         <rect x="282" y="22" width="6" height="30" fill="#fbbf24" transform="rotate(12 285 37)" />
       </g>
       <g class="animate-float-slow [transform-box:fill-box]">
-        <rect x="14" y="70" width="22" height="22" rx="4" fill="#a5b4fc" transform="rotate(-10 25 81)" />
+        <rect
+          x="14"
+          y="70"
+          width="22"
+          height="22"
+          rx="4"
+          fill="#a5b4fc"
+          transform="rotate(-10 25 81)"
+        />
       </g>
       <circle cx="44" cy="30" r="4" fill="#fde68a" class="animate-float" />
       <circle cx="300" cy="120" r="3" fill="#a5b4fc" class="animate-float-slow" />

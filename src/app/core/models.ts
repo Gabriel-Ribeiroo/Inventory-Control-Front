@@ -6,30 +6,30 @@ export enum TransactionType {
 
 /** Mirrors Core.Domain.Product.Product. */
 export interface Product {
-  id: string;
-  name: string;
-  barcode: string;
-  price: number;
-  minimumStock: number;
-  currentStock: number;
-  categoryId: string;
-  isActive: boolean;
+  id: string
+  name: string
+  barcode: string
+  price: number
+  minimumStock: number
+  currentStock: number
+  categoryId: string
+  isActive: boolean
 }
 
 /** Mirrors Core.Domain.Transaction.Transaction. */
 export interface Transaction {
-  id: string;
-  productId: string;
-  userId: string;
-  type: TransactionType;
-  description: string | null;
-  quantity: number;
-  createdAt: string;
+  id: string
+  productId: string
+  userId: string
+  type: TransactionType
+  description: string | null
+  quantity: number
+  createdAt: string
 }
 
 /** Mirrors the TransactionDetails read model returned by GET /api/transactions. */
 export interface TransactionDetails {
-  transaction: Transaction;
-  productName: string;
-  username: string;
+  transaction: Transaction
+  productName: string
+  username: string
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core'
 
 /** Flat illustration of an open box, used on empty states and pages still under construction. */
 @Component({

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Icon } from '../../shared/icon/icon';
-import { WarehouseIllustration } from '../../shared/illustrations/warehouse-illustration';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
+import { Router } from '@angular/router'
+import { Icon } from '@/app/shared/icon/icon'
+import { WarehouseIllustration } from '@/app/shared/illustrations/warehouse-illustration'
 
 @Component({
   selector: 'app-login',
@@ -10,11 +10,11 @@ import { WarehouseIllustration } from '../../shared/illustrations/warehouse-illu
   templateUrl: './login.html',
 })
 export class Login {
-  private readonly router = inject(Router);
+  private readonly router = inject(Router)
 
   /** No authentication yet: the form only navigates to the dashboard until POST /api/users/login is wired. */
   protected submit(event: Event): void {
-    event.preventDefault();
-    this.router.navigateByUrl('/dashboard');
+    event.preventDefault()
+    this.router.navigateByUrl('/dashboard')
   }
 }

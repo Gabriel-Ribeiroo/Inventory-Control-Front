@@ -1,5 +1,5 @@
-import { Routes } from '@angular/router';
-import { Shell } from './layout/shell/shell';
+import { Routes } from '@angular/router'
+import { Shell } from './layout/shell/shell'
 
 export const routes: Routes = [
   {
@@ -23,7 +23,8 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/placeholder/placeholder').then((m) => m.Placeholder),
         data: {
           heading: 'Produtos',
-          description: 'Aqui vai ficar a listagem de produtos, com cadastro, estoque atual e ativação.',
+          description:
+            'Aqui vai ficar a listagem de produtos, com cadastro, estoque atual e ativação.',
         },
       },
       {
@@ -41,10 +42,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/placeholder/placeholder').then((m) => m.Placeholder),
         data: {
           heading: 'Movimentações',
-          description: 'Aqui vai ficar o histórico de entradas e saídas, com o registro de novas movimentações.',
+          description:
+            'Aqui vai ficar o histórico de entradas e saídas, com o registro de novas movimentações.',
         },
       },
     ],
   },
   { path: '**', redirectTo: '' },
-];
+]
