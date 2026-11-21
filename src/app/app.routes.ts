@@ -30,11 +30,7 @@ export const routes: Routes = [
       {
         path: 'categorias',
         title: 'Categorias · Inventory Control',
-        loadComponent: () => import('./pages/placeholder/placeholder').then((m) => m.Placeholder),
-        data: {
-          heading: 'Categorias',
-          description: 'Aqui vai ficar o gerenciamento das categorias dos produtos.',
-        },
+        loadComponent: () => import('./pages/categories/categories').then((m) => m.Categories),
       },
       {
         path: 'movimentacoes',

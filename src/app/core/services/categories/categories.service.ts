@@ -9,6 +9,17 @@ interface GetAllCategoriesResponse {
   categories: Category[]
 }
 
+/** Mirrors Core.Usecases.Categories.Create.CreateCategoryResponse. */
+interface CreateCategoryResponse {
+  category: Category
+}
+
+/** Mirrors Adapters.In.Controllers.Categories.Dtos.CreateDTO. */
+export interface CreateCategoryRequest {
+  name: string
+  description: string | null
+}
+
 @Injectable({ providedIn: 'root' })
 export class CategoriesService {
   private readonly http = inject(HttpClient)
@@ -16,5 +27,22 @@ export class CategoriesService {
 
   getAll(): Observable<Category[]> {
     return this.http.get<GetAllCategoriesResponse>(this.url).pipe(map((res) => res.categories))
+  }
+
+  /** Admin only. */
+  create(request: CreateCategoryRequest): Observable<Category> {
+    return this.http
+      .post<CreateCategoryResponse>(this.url, request)
+      .pipe(map((res) => res.category))
+  }
+
+  /** Admin only. */
+  activate(id: string): Observable<void> {
+    return this.http.patch<void>(`${this.url}/${id}/activate`, null)
+  }
+
+  /** Admin only. */
+  deactivate(id: string): Observable<void> {
+    return this.http.patch<void>(`${this.url}/${id}/deactivate`, null)
   }
 }

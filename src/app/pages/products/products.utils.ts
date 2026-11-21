@@ -80,12 +80,16 @@ export function sortProducts(
 }
 
 /** Clicking the sorted column flips its direction; clicking another column sorts it ascending. */
-export function nextSort(current: ProductSort, key: SortKey): ProductSort {
+export function nextSort<K extends string>(
+  current: { key: K; direction: SortDirection },
+  key: K,
+): { key: K; direction: SortDirection } {
   if (current.key !== key) return { key, direction: 'asc' }
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
 }
 
-function normalize(text: string): string {
+/** Lowercases and strips accents, for case and accent insensitive search. */
+export function normalize(text: string): string {
   // NFD splits "ç" into "c" + a combining mark (\p{M}), which is then dropped
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
