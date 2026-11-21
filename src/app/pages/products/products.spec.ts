@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
 import { API_URL } from '@/app/core/config'
 import { Category, Product } from '@/app/core/models'
 import { AuthService } from '@/app/core/services/auth/auth.service'
@@ -23,17 +25,24 @@ const products: Product[] = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 describe('Products', () => {
-  async function setup(role: 'Admin' | 'Operator' = 'Admin') {
+  async function setup(
+    role: 'Admin' | 'Operator' = 'Admin',
+    url = '/produtos',
+  ) {
     await TestBed.configureTestingModule({
       imports: [Products],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ path: 'produtos', component: Products }], withComponentInputBinding()),
         { provide: AuthService, useValue: { user: signal({ role }) } },
       ],
     }).compileComponents()
 
-    const fixture = TestBed.createComponent(Products)
+    // Routed for real, so query params reach the component as inputs like in the app
+    const harness = await RouterTestingHarness.create()
+    await harness.navigateByUrl(url)
+    const fixture = harness.fixture
     const http = TestBed.inject(HttpTestingController)
     const element = fixture.nativeElement as HTMLElement
 
@@ -51,7 +60,7 @@ describe('Products', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify())
 
   it('loads products and categories from the API and paginates them', async () => {
-    const { element, respond, rows } = await setup()
+    const { element, respond, rows, fixture } = await setup()
     await respond()
 
     expect(rows()).toHaveLength(10)
@@ -68,16 +77,48 @@ describe('Products', () => {
   })
 
   it('filters by the search box', async () => {
-    const { element, respond, rows } = await setup()
+    const { element, respond, rows, fixture } = await setup()
     await respond()
 
     const input = element.querySelector<HTMLInputElement>('input[type="search"]')!
     input.value = 'produto 07'
     input.dispatchEvent(new Event('input'))
-    TestBed.tick()
+    await fixture.whenStable()
+
+    expect(TestBed.inject(Router).url).toBe('/produtos?busca=produto%2007')
 
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Produto 07')
+  })
+
+  it('sends the status and category from the URL to the API', async () => {
+    const { http, fixture, rows } = await setup('Admin', '/produtos?status=inactive&categoria=c-1')
+
+    const req = http.expectOne(
+      (r) => r.url === `${API_URL}/api/products` && r.params.get('isActive') === 'false',
+    )
+    expect(req.request.params.get('categoryId')).toBe('c-1')
+    req.flush({ products: [{ ...products[1], isActive: false }] })
+    http.expectOne(`${API_URL}/api/categories`).flush({ categories })
+    await fixture.whenStable()
+
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Inativo')
+  })
+
+  it('writes the chosen filter to the URL', async () => {
+    const { element, http, respond, fixture } = await setup()
+    await respond()
+
+    const button = [...element.querySelectorAll<HTMLButtonElement>('[role="group"] button')].find(
+      (b) => b.textContent!.includes('Inativos'),
+    )!
+    button.click()
+    await fixture.whenStable()
+
+    expect(TestBed.inject(Router).url).toBe('/produtos?status=inactive')
+    const req = http.expectOne((r) => r.params.get('isActive') === 'false')
+    req.flush({ products: [] })
   })
 
   it('shows the error with a retry when the API fails', async () => {

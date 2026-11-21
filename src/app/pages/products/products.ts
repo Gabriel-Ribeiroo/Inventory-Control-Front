@@ -3,22 +3,27 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  input,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core'
-import { forkJoin } from 'rxjs'
+import { ActivatedRoute, Router } from '@angular/router'
+import { forkJoin, Observable, of, Subscription } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/http-error'
 import { Category, Product } from '@/app/core/models'
 import { AuthService } from '@/app/core/services/auth/auth.service'
 import { CategoriesService } from '@/app/core/services/categories/categories.service'
-import { ProductsService } from '@/app/core/services/products/products.service'
+import { ProductQuery, ProductsService } from '@/app/core/services/products/products.service'
 import { stockPercent } from '@/app/pages/dashboard/dashboard.utils'
 import { Icon, IconName } from '@/app/shared/icon/icon'
 import { pageCount, SortDirection, TABLE_IMPORTS } from '@/app/shared/components/table/table'
 import {
   filterProducts,
   nextSort,
+  parseStatus,
   ProductSort,
   SortKey,
   sortProducts,
@@ -26,6 +31,7 @@ import {
   stockLevel,
   StockLevel,
   summarize,
+  toProductQuery,
 } from './products.utils'
 
 type LoadState = 'loading' | 'error' | 'ready'
@@ -49,6 +55,8 @@ export class Products {
   private readonly productsApi = inject(ProductsService)
   private readonly categoriesApi = inject(CategoriesService)
   private readonly auth = inject(AuthService)
+  private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
 
   protected readonly isAdmin = computed(() => this.auth.user()?.role === 'Admin')
 
@@ -62,9 +70,20 @@ export class Products {
   protected readonly products = signal<Product[]>([])
   protected readonly categories = signal<Category[]>([])
 
-  protected readonly search = signal('')
-  protected readonly categoryId = signal('')
-  protected readonly status = signal<StatusFilter>('all')
+  // Filters live in the query string (bound by withComponentInputBinding), so they survive a reload
+  // and can be shared as a link. Change them through setFilters(), never directly.
+  readonly search = input('', { alias: 'busca', transform: (v: string | undefined) => v ?? '' })
+  readonly categoryId = input('', {
+    alias: 'categoria',
+    transform: (v: string | undefined) => v ?? '',
+  })
+  readonly status = input<StatusFilter, string | undefined>('all', { transform: parseStatus })
+
+  /** Filters the API applies; a change triggers a new request. */
+  private readonly productQuery = computed(() => toProductQuery(this.status(), this.categoryId()), {
+    equal: (a, b) => a.isActive === b.isActive && a.categoryId === b.categoryId,
+  })
+  private request?: Subscription
   protected readonly sort = signal<ProductSort>({ key: 'name', direction: 'asc' })
   /** Goes back to the first page whenever a filter or the sort changes. */
   protected readonly page = linkedSignal({
@@ -102,6 +121,8 @@ export class Products {
     () => new Map(this.categories().map((c) => [c.id, c.name])),
   )
 
+  // The API already filtered by status and category; filtering again applies the search and keeps the list
+  // right after a local change (e.g. deactivating a product while viewing "Ativos").
   protected readonly filtered = computed(() =>
     sortProducts(
       filterProducts(this.products(), {
@@ -145,14 +166,28 @@ export class Products {
   protected readonly stockPercent = stockPercent
 
   constructor() {
-    this.load()
+    effect(() => {
+      const query = this.productQuery()
+      // Categories only need fetching once; the refresh button reloads them too
+      untracked(() => this.fetch(query, this.categories().length === 0))
+    })
   }
 
   protected load(): void {
+    this.fetch(this.productQuery(), true)
+  }
+
+  private fetch(query: ProductQuery, withCategories: boolean): void {
+    // Drop a request still in flight so a slower, older response can't overwrite the newer one
+    this.request?.unsubscribe()
     this.state.set('loading')
     this.loadError.set(null)
 
-    forkJoin([this.productsApi.getAll(), this.categoriesApi.getAll()]).subscribe({
+    const categories$: Observable<Category[]> = withCategories
+      ? this.categoriesApi.getAll()
+      : of(this.categories())
+
+    this.request = forkJoin([this.productsApi.getAll(query), categories$]).subscribe({
       next: ([products, categories]) => {
         this.products.set(products)
         this.categories.set(categories)
@@ -178,10 +213,27 @@ export class Products {
     this.sort.update((current) => nextSort(current, key))
   }
 
+  /** Writes the filters to the query string; default values are removed from the URL. */
+  protected setFilters(
+    filters: Partial<{ search: string; categoryId: string; status: StatusFilter }>,
+    replaceUrl = false,
+  ): void {
+    const queryParams: Record<string, string | null> = {}
+    if (filters.search !== undefined) queryParams['busca'] = filters.search || null
+    if (filters.categoryId !== undefined) queryParams['categoria'] = filters.categoryId || null
+    if (filters.status !== undefined)
+      queryParams['status'] = filters.status === 'all' ? null : filters.status
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    })
+  }
+
   protected clearFilters(): void {
-    this.search.set('')
-    this.categoryId.set('')
-    this.status.set('all')
+    this.setFilters({ search: '', categoryId: '', status: 'all' })
   }
 
   protected isPending(id: string): boolean {

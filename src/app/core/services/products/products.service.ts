@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
 import { map, Observable } from 'rxjs'
 import { API_URL } from '@/app/core/config'
@@ -9,13 +9,28 @@ interface GetAllProductsResponse {
   products: Product[]
 }
 
+/** Mirrors the query string of GET /api/products (Core.Usecases.Products.GetAll.GetAllProductsQuery). Omitted fields are not filtered. */
+export interface ProductQuery {
+  isActive?: boolean
+  /** true: only products below the minimum stock; false: only products at or above it. */
+  lowStock?: boolean
+  categoryId?: string
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly http = inject(HttpClient)
   private readonly url = `${API_URL}/api/products`
 
-  getAll(): Observable<Product[]> {
-    return this.http.get<GetAllProductsResponse>(this.url).pipe(map((res) => res.products))
+  getAll(query: ProductQuery = {}): Observable<Product[]> {
+    let params = new HttpParams()
+    if (query.isActive !== undefined) params = params.set('isActive', query.isActive)
+    if (query.lowStock !== undefined) params = params.set('lowStock', query.lowStock)
+    if (query.categoryId) params = params.set('categoryId', query.categoryId)
+
+    return this.http
+      .get<GetAllProductsResponse>(this.url, { params })
+      .pipe(map((res) => res.products))
   }
 
   /** Admin only. */

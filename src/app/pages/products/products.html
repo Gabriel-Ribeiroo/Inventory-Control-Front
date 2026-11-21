@@ -75,7 +75,7 @@
           placeholder="Buscar por nome ou código..."
           class="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
           [value]="search()"
-          (input)="search.set($any($event.target).value)"
+          (input)="setFilters({ search: $any($event.target).value }, true)"
         />
       </label>
 
@@ -84,7 +84,7 @@
         <select
           class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
           [value]="categoryId()"
-          (change)="categoryId.set($any($event.target).value)"
+          (change)="setFilters({ categoryId: $any($event.target).value })"
         >
           <option value="">Todas as categorias</option>
           @for (category of categories(); track category.id) {
@@ -108,7 +108,7 @@
                 : 'text-slate-500 hover:text-slate-900'
             "
             [attr.aria-pressed]="status() === option.value"
-            (click)="status.set(option.value)"
+            (click)="setFilters({ status: option.value })"
           >
             {{ option.label }}
           </button>

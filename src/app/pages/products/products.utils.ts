@@ -1,4 +1,5 @@
 import { Product } from '@/app/core/models'
+import { ProductQuery } from '@/app/core/services/products/products.service'
 import { SortDirection } from '@/app/shared/components/table/table'
 
 export type StockLevel = 'out' | 'low' | 'ok'
@@ -42,6 +43,23 @@ export function summarize(products: Product[]): ProductSummary {
     lowStock: products.filter(needsRestock).length,
     stockValue: products.reduce((sum, p) => sum + p.price * p.currentStock, 0),
   }
+}
+
+const STATUS_FILTERS: readonly StatusFilter[] = ['all', 'active', 'inactive', 'low']
+
+/** Reads the `status` query param, falling back to "all" when it is missing or unknown. */
+export function parseStatus(value: string | null | undefined): StatusFilter {
+  return STATUS_FILTERS.includes(value as StatusFilter) ? (value as StatusFilter) : 'all'
+}
+
+/** The part of the filters the API applies: everything but the search. "low" means active and below the minimum stock. */
+export function toProductQuery(status: StatusFilter, categoryId: string): ProductQuery {
+  const query: ProductQuery = {}
+  if (status === 'active' || status === 'low') query.isActive = true
+  if (status === 'low') query.lowStock = true
+  if (status === 'inactive') query.isActive = false
+  if (categoryId) query.categoryId = categoryId
+  return query
 }
 
 /** Searches by name or barcode (case and accent insensitive) and applies the category and status filters. */

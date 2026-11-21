@@ -1,5 +1,13 @@
 import { Product } from '@/app/core/models'
-import { filterProducts, nextSort, sortProducts, stockLevel, summarize } from './products.utils'
+import {
+  filterProducts,
+  nextSort,
+  parseStatus,
+  sortProducts,
+  stockLevel,
+  summarize,
+  toProductQuery,
+} from './products.utils'
 
 const product = (overrides: Partial<Product>): Product => ({
   id: 'p-1',
@@ -95,5 +103,23 @@ describe('nextSort', () => {
       key: 'price',
       direction: 'asc',
     })
+  })
+})
+
+describe('parseStatus', () => {
+  it('accepts the known filters and falls back to "all"', () => {
+    expect(parseStatus('inactive')).toBe('inactive')
+    expect(parseStatus('low')).toBe('low')
+    expect(parseStatus('whatever')).toBe('all')
+    expect(parseStatus(undefined)).toBe('all')
+  })
+})
+
+describe('toProductQuery', () => {
+  it('maps the status and category to the API query', () => {
+    expect(toProductQuery('all', '')).toEqual({})
+    expect(toProductQuery('active', 'c-1')).toEqual({ isActive: true, categoryId: 'c-1' })
+    expect(toProductQuery('inactive', '')).toEqual({ isActive: false })
+    expect(toProductQuery('low', 'c-1')).toEqual({ isActive: true, lowStock: true, categoryId: 'c-1' })
   })
 })

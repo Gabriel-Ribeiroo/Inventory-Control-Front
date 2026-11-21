@@ -24,6 +24,16 @@ describe('ProductsService', () => {
     expect(result).toEqual(products)
   })
 
+  it('sends the filters as query params', () => {
+    const service = TestBed.inject(ProductsService)
+    const http = TestBed.inject(HttpTestingController)
+
+    service.getAll({ isActive: true, lowStock: true, categoryId: 'c-1' }).subscribe()
+    http
+      .expectOne(`${API_URL}/api/products?isActive=true&lowStock=true&categoryId=c-1`)
+      .flush({ products: [] })
+  })
+
   it('activates and deactivates with PATCH', () => {
     const service = TestBed.inject(ProductsService)
     const http = TestBed.inject(HttpTestingController)
