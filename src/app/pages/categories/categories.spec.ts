@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
 import { API_URL } from '@/app/core/config'
 import { Category, Product } from '@/app/core/models'
 import { AuthService } from '@/app/core/services/auth/auth.service'
@@ -28,17 +30,21 @@ const products: Product[] = [
 ]
 
 describe('Categories', () => {
-  async function setup(role: 'Admin' | 'Operator' = 'Admin') {
+  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/categorias') {
     await TestBed.configureTestingModule({
       imports: [Categories],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([{ path: 'categorias', component: Categories }], withComponentInputBinding()),
         { provide: AuthService, useValue: { user: signal({ role }) } },
       ],
     }).compileComponents()
 
-    const fixture = TestBed.createComponent(Categories)
+    // Routed for real, so query params reach the component as inputs like in the app
+    const harness = await RouterTestingHarness.create()
+    await harness.navigateByUrl(url)
+    const fixture = harness.fixture
     const http = TestBed.inject(HttpTestingController)
     const element = fixture.nativeElement as HTMLElement
 
@@ -82,14 +88,23 @@ describe('Categories', () => {
   })
 
   it('filters by the search box', async () => {
-    const { respond, rows, type } = await setup()
+    const { fixture, respond, rows, type } = await setup()
     await respond()
 
     type('input[type="search"]', 'categoria 07')
-    TestBed.tick()
+    await fixture.whenStable()
 
+    expect(TestBed.inject(Router).url).toBe('/categorias?search=categoria%2007')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Categoria 07')
+  })
+
+  it('reads the filters from the URL', async () => {
+    const { respond, rows } = await setup('Admin', '/categorias?search=categoria%2001&status=active')
+    await respond()
+
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Categoria 01')
   })
 
   it('shows the error with a retry when the API fails', async () => {

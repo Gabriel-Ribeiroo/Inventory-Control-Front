@@ -4,10 +4,12 @@ import {
   Component,
   computed,
   inject,
+  input,
   linkedSignal,
   signal,
 } from '@angular/core'
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
+import { ActivatedRoute, Router } from '@angular/router'
 import { forkJoin } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/http-error'
 import { Category, Product } from '@/app/core/models'
@@ -22,6 +24,7 @@ import {
   countProducts,
   filterCategories,
   NO_PRODUCTS,
+  parseStatus,
   ProductCount,
   SortKey,
   sortCategories,
@@ -55,6 +58,8 @@ export class Categories {
   private readonly categoriesApi = inject(CategoriesService)
   private readonly productsApi = inject(ProductsService)
   private readonly auth = inject(AuthService)
+  private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
 
   protected readonly isAdmin = computed(() => this.auth.user()?.role === 'Admin')
 
@@ -91,8 +96,10 @@ export class Categories {
   })
 
   // ---- Filters, sort and pagination ----
-  protected readonly search = signal('')
-  protected readonly status = signal<StatusFilter>('all')
+  // Filters live in the query string (bound by withComponentInputBinding), so they survive a reload
+  // and can be shared as a link. Change them through setFilters(), never directly.
+  readonly search = input('', { transform: (v: string | undefined) => v ?? '' })
+  readonly status = input<StatusFilter, string | undefined>('all', { transform: parseStatus })
   protected readonly sort = signal<CategorySort>({ key: 'name', direction: 'asc' })
   /** Goes back to the first page whenever a filter or the sort changes. */
   protected readonly page = linkedSignal({
@@ -193,9 +200,26 @@ export class Categories {
     this.sort.update((current) => nextSort(current, key))
   }
 
+  /** Writes the filters to the query string; default values are removed from the URL. */
+  protected setFilters(
+    filters: Partial<{ search: string; status: StatusFilter }>,
+    replaceUrl = false,
+  ): void {
+    const queryParams: Record<string, string | null> = {}
+    if (filters.search !== undefined) queryParams['search'] = filters.search || null
+    if (filters.status !== undefined)
+      queryParams['status'] = filters.status === 'all' ? null : filters.status
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    })
+  }
+
   protected clearFilters(): void {
-    this.search.set('')
-    this.status.set('all')
+    this.setFilters({ search: '', status: 'all' })
   }
 
   // ---- Create ----

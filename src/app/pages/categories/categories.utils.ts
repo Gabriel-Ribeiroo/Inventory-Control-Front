@@ -10,6 +10,13 @@ export interface CategorySort {
   direction: SortDirection
 }
 
+const STATUS_FILTERS: readonly StatusFilter[] = ['all', 'active', 'inactive']
+
+/** Reads the `status` query param, falling back to "all" when it is missing or unknown. */
+export function parseStatus(value: string | null | undefined): StatusFilter {
+  return STATUS_FILTERS.includes(value as StatusFilter) ? (value as StatusFilter) : 'all'
+}
+
 export interface CategoryFilters {
   search: string
   status: StatusFilter
