@@ -143,9 +143,9 @@ export class Products {
 
   // Filters live in the query string (bound by withComponentInputBinding), so they survive a reload
   // and can be shared as a link. Change them through setFilters(), never directly.
-  readonly search = input('', { alias: 'busca', transform: (v: string | undefined) => v ?? '' })
+  readonly search = input('', { transform: (v: string | undefined) => v ?? '' })
   readonly categoryId = input('', {
-    alias: 'categoria',
+    alias: 'category',
     transform: (v: string | undefined) => v ?? '',
   })
   readonly status = input<StatusFilter, string | undefined>('all', { transform: parseStatus })
@@ -290,8 +290,8 @@ export class Products {
     replaceUrl = false,
   ): void {
     const queryParams: Record<string, string | null> = {}
-    if (filters.search !== undefined) queryParams['busca'] = filters.search || null
-    if (filters.categoryId !== undefined) queryParams['categoria'] = filters.categoryId || null
+    if (filters.search !== undefined) queryParams['search'] = filters.search || null
+    if (filters.categoryId !== undefined) queryParams['category'] = filters.categoryId || null
     if (filters.status !== undefined)
       queryParams['status'] = filters.status === 'all' ? null : filters.status
 

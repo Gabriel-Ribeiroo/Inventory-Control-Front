@@ -110,14 +110,14 @@ describe('Products', () => {
     input.dispatchEvent(new Event('input'))
     await fixture.whenStable()
 
-    expect(TestBed.inject(Router).url).toBe('/produtos?busca=produto%2007')
+    expect(TestBed.inject(Router).url).toBe('/produtos?search=produto%2007')
 
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Produto 07')
   })
 
   it('sends the status and category from the URL to the API', async () => {
-    const { http, fixture, rows } = await setup('Admin', '/produtos?status=inactive&categoria=c-1')
+    const { http, fixture, rows } = await setup('Admin', '/produtos?status=inactive&category=c-1')
 
     const req = http.expectOne(
       (r) => r.url === `${API_URL}/api/products` && r.params.get('isActive') === 'false',
