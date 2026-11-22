@@ -201,6 +201,7 @@ export class Categories {
   // ---- Create ----
 
   protected openForm(): void {
+    if (!this.isAdmin()) return
     this.created.set(null)
     this.formOpen.set(true)
   }
@@ -212,7 +213,7 @@ export class Categories {
   }
 
   protected submit(): void {
-    if (this.saving()) return
+    if (this.saving() || !this.isAdmin()) return
     if (this.form.invalid) {
       this.form.markAllAsTouched()
       return
