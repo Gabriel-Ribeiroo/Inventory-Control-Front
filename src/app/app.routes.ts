@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router'
-import { authGuard, guestGuard } from './core/services/auth/auth.guards'
+import { adminGuard, authGuard, guestGuard } from './core/services/auth/auth.guards'
 import { Shell } from './layout/shell/shell'
 
 export const routes: Routes = [
@@ -8,6 +8,12 @@ export const routes: Routes = [
     title: 'Entrar · Inventory Control',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'cadastro',
+    title: 'Cadastrar usuário · Inventory Control',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./pages/register/register').then((m) => m.Register),
   },
   {
     path: '',

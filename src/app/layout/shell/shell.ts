@@ -7,6 +7,7 @@ interface NavItem {
   label: string
   path: string
   icon: IconName
+  adminOnly?: boolean
 }
 
 const ROLE_LABELS = { Admin: 'Administrador', Operator: 'Operador' } as const
@@ -35,12 +36,17 @@ export class Shell {
     return (first + last).toUpperCase()
   })
 
-  protected readonly nav: NavItem[] = [
+  private readonly allNav: NavItem[] = [
     { label: 'Dashboard', path: '/dashboard', icon: 'grid' },
     { label: 'Produtos', path: '/produtos', icon: 'package' },
     { label: 'Categorias', path: '/categorias', icon: 'tag' },
     { label: 'Movimentações', path: '/movimentacoes', icon: 'swap' },
+    { label: 'Cadastrar usuário', path: '/cadastro', icon: 'user-plus', adminOnly: true },
   ]
+  protected readonly nav = computed(() => {
+    const isAdmin = this.user()?.role === 'Admin'
+    return this.allNav.filter((item) => !item.adminOnly || isAdmin)
+  })
 
   protected closeMenu(): void {
     this.menuOpen.set(false)

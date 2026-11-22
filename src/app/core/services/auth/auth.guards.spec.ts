@@ -6,18 +6,23 @@ import {
   RouterStateSnapshot,
   UrlTree,
 } from '@angular/router'
-import { authGuard, guestGuard } from './auth.guards'
+import { adminGuard, authGuard, guestGuard } from './auth.guards'
 import { AuthService } from './auth.service'
 
 describe('auth guards', () => {
   let loggedIn: boolean
+  let role: string | null
 
   beforeEach(() => {
     loggedIn = false
+    role = null
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isLoggedIn: () => loggedIn } },
+        {
+          provide: AuthService,
+          useValue: { isLoggedIn: () => loggedIn, user: () => (role ? { role } : null) },
+        },
       ],
     })
   })
@@ -54,6 +59,20 @@ describe('auth guards', () => {
 
       const result = run(guestGuard, '/login')
 
+      expect(result).toBeInstanceOf(UrlTree)
+      expect(serialize(result)).toBe('/dashboard')
+    })
+  })
+
+  describe('adminGuard', () => {
+    it('lets an admin through', () => {
+      role = 'Admin'
+      expect(run(adminGuard, '/cadastro')).toBe(true)
+    })
+
+    it.each(['Operator', null])('sends role %s to the dashboard', (value) => {
+      role = value
+      const result = run(adminGuard, '/cadastro')
       expect(result).toBeInstanceOf(UrlTree)
       expect(serialize(result)).toBe('/dashboard')
     })

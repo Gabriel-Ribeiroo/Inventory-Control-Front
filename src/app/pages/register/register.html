@@ -1,0 +1,154 @@
+<div class="grid min-h-dvh lg:grid-cols-2">
+  <!-- Illustration panel -->
+  <section class="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-500 p-12 text-white lg:flex lg:flex-col">
+    <div class="absolute -top-24 -left-24 size-80 rounded-full bg-white/10"></div>
+    <div class="absolute right-0 -bottom-32 size-96 rounded-full bg-white/5"></div>
+
+    <div class="relative flex items-center gap-2.5">
+      <span class="grid size-10 place-items-center rounded-xl bg-white/15 backdrop-blur">
+        <app-icon name="package" [size]="22" />
+      </span>
+      <span class="text-xl font-semibold tracking-tight">InventoryControl</span>
+    </div>
+
+    <div class="relative my-auto animate-fade-up">
+      <app-warehouse-illustration class="mx-auto h-72 w-full max-w-md" />
+      <h2 class="mt-10 text-3xl leading-tight font-semibold">Monte a sua equipe<br />de estoque.</h2>
+      <p class="mt-3 max-w-md text-indigo-100">
+        Novos usuários entram como operadores e já podem consultar produtos e registrar movimentações.
+      </p>
+    </div>
+  </section>
+
+  <!-- Form -->
+  <section class="flex items-center justify-center px-6 py-12">
+    <div class="w-full max-w-sm animate-fade-up" style="animation-delay: 100ms">
+      <div class="flex items-center gap-2.5 lg:hidden">
+        <span class="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white">
+          <app-icon name="package" [size]="22" />
+        </span>
+        <span class="text-xl font-semibold tracking-tight text-slate-900">Inventory<span class="text-indigo-600">Control</span></span>
+      </div>
+
+      <a
+        routerLink="/dashboard"
+        class="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-indigo-600 lg:mt-0"
+      >
+        <app-icon name="arrow-left" [size]="16" /> Voltar ao painel
+      </a>
+
+      <h1 class="mt-6 text-2xl font-semibold tracking-tight text-slate-900">Cadastrar usuário</h1>
+      <p class="mt-2 text-sm text-slate-500">Crie o acesso de um novo operador do sistema.</p>
+
+      <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (error(); as message) {
+          <div role="alert" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+            <app-icon name="alert" [size]="18" class="mt-px" />
+            <span>{{ message }}</span>
+          </div>
+        }
+
+        @if (created(); as user) {
+          <div role="status" class="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">
+            <app-icon name="check" [size]="18" class="mt-px" />
+            <span><strong class="font-semibold">{{ user.name }}</strong> foi cadastrado e já pode entrar com {{ user.email }}.</span>
+          </div>
+        }
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Nome</span>
+          <span class="relative mt-1.5 block">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+              <app-icon name="user" [size]="18" />
+            </span>
+            <input
+              type="text"
+              formControlName="name"
+              autocomplete="off"
+              placeholder="Maria Souza"
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            />
+          </span>
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="mt-1.5 block text-xs text-rose-600">
+              {{ form.controls.name.hasError('required') ? 'Informe o nome.' : 'O nome deve ter entre 3 e 50 caracteres.' }}
+            </span>
+          }
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">E-mail</span>
+          <span class="relative mt-1.5 block">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+              <app-icon name="mail" [size]="18" />
+            </span>
+            <input
+              type="email"
+              formControlName="email"
+              autocomplete="off"
+              placeholder="maria@empresa.com"
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            />
+          </span>
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="mt-1.5 block text-xs text-rose-600">
+              {{ form.controls.email.hasError('required') ? 'Informe o e-mail.' : 'Informe um e-mail válido.' }}
+            </span>
+          }
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Senha</span>
+          <span class="relative mt-1.5 block">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+              <app-icon name="lock" [size]="18" />
+            </span>
+            <input
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="Mínimo de 8 caracteres"
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            />
+          </span>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="mt-1.5 block text-xs text-rose-600">
+              {{ form.controls.password.hasError('required') ? 'Informe a senha.' : 'A senha deve ter entre 8 e 128 caracteres.' }}
+            </span>
+          }
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">Confirmar senha</span>
+          <span class="relative mt-1.5 block">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+              <app-icon name="lock" [size]="18" />
+            </span>
+            <input
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              placeholder="Repita a senha"
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            />
+          </span>
+          @if (form.controls.confirmPassword.touched) {
+            @if (form.controls.confirmPassword.hasError('required')) {
+              <span class="mt-1.5 block text-xs text-rose-600">Confirme a senha.</span>
+            } @else if (form.hasError('passwordsMismatch')) {
+              <span class="mt-1.5 block text-xs text-rose-600">As senhas não conferem.</span>
+            }
+          }
+        </label>
+
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:bg-indigo-500 hover:shadow-lg hover:shadow-indigo-600/30 active:translate-y-0 disabled:pointer-events-none disabled:opacity-70"
+        >
+          {{ loading() ? 'Cadastrando…' : 'Cadastrar' }}
+        </button>
+      </form>
+    </div>
+  </section>
+</div>

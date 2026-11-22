@@ -34,6 +34,15 @@ const ICONS = {
     'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
     'M7 11V7a5 5 0 0 1 10 0v4',
   ],
+  user: ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+  'user-plus': [
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    'M19 8v6',
+    'M22 11h-6',
+  ],
+  check: ['M20 6L9 17l-5-5'],
+  'arrow-left': ['M19 12H5', 'M12 19l-7-7 7-7'],
 } as const
 
 export type IconName = keyof typeof ICONS
