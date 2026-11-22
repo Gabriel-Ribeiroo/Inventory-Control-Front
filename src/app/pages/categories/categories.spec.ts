@@ -30,13 +30,13 @@ const products: Product[] = [
 ]
 
 describe('Categories', () => {
-  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/categorias') {
+  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/categories') {
     await TestBed.configureTestingModule({
       imports: [Categories],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'categorias', component: Categories }], withComponentInputBinding()),
+        provideRouter([{ path: 'categories', component: Categories }], withComponentInputBinding()),
         { provide: AuthService, useValue: { user: signal({ role }) } },
       ],
     }).compileComponents()
@@ -94,13 +94,13 @@ describe('Categories', () => {
     type('input[type="search"]', 'categoria 07')
     await fixture.whenStable()
 
-    expect(TestBed.inject(Router).url).toBe('/categorias?search=categoria%2007')
+    expect(TestBed.inject(Router).url).toBe('/categories?search=categoria%2007')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Categoria 07')
   })
 
   it('reads the filters from the URL', async () => {
-    const { respond, rows } = await setup('Admin', '/categorias?search=categoria%2001&status=active')
+    const { respond, rows } = await setup('Admin', '/categories?search=categoria%2001&status=active')
     await respond()
 
     expect(rows()).toHaveLength(1)

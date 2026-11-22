@@ -82,14 +82,14 @@ describe('Login', () => {
   })
 
   it('goes back to the page the guard interrupted', async () => {
-    const page = await render('/produtos')
+    const page = await render('/products')
 
     page.type('email', 'admin@inventory.local')
     page.type('password', 'secret')
     await page.submit()
     response.next({})
 
-    expect(page.navigate).toHaveBeenCalledWith('/produtos', { replaceUrl: true })
+    expect(page.navigate).toHaveBeenCalledWith('/products', { replaceUrl: true })
   })
 
   it('ignores a returnUrl that points to another site', async () => {

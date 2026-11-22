@@ -10,7 +10,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
-    path: 'cadastro',
+    path: 'register',
     title: 'Cadastrar usuário · Inventory Control',
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
@@ -29,17 +29,17 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
-        path: 'produtos',
+        path: 'products',
         title: 'Produtos · Inventory Control',
         loadComponent: () => import('./pages/products/products').then((m) => m.Products),
       },
       {
-        path: 'categorias',
+        path: 'categories',
         title: 'Categorias · Inventory Control',
         loadComponent: () => import('./pages/categories/categories').then((m) => m.Categories),
       },
       {
-        path: 'movimentacoes',
+        path: 'movements',
         title: 'Movimentações · Inventory Control',
         loadComponent: () => import('./pages/movements/movements').then((m) => m.Movements),
       },

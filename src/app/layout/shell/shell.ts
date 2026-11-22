@@ -38,10 +38,10 @@ export class Shell {
 
   private readonly allNav: NavItem[] = [
     { label: 'Dashboard', path: '/dashboard', icon: 'grid' },
-    { label: 'Produtos', path: '/produtos', icon: 'package' },
-    { label: 'Categorias', path: '/categorias', icon: 'tag' },
-    { label: 'Movimentações', path: '/movimentacoes', icon: 'swap' },
-    { label: 'Cadastrar usuário', path: '/cadastro', icon: 'user-plus', adminOnly: true },
+    { label: 'Produtos', path: '/products', icon: 'package' },
+    { label: 'Categorias', path: '/categories', icon: 'tag' },
+    { label: 'Movimentações', path: '/movements', icon: 'swap' },
+    { label: 'Cadastrar usuário', path: '/register', icon: 'user-plus', adminOnly: true },
   ]
   protected readonly nav = computed(() => {
     const isAdmin = this.user()?.role === 'Admin'

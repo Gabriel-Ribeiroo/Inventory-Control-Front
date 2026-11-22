@@ -46,14 +46,14 @@ const movements: TransactionDetails[] = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 describe('Movements', () => {
-  async function setup(url = '/movimentacoes') {
+  async function setup(url = '/movements') {
     await TestBed.configureTestingModule({
       imports: [Movements],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter(
-          [{ path: 'movimentacoes', component: Movements }],
+          [{ path: 'movements', component: Movements }],
           withComponentInputBinding(),
         ),
       ],
@@ -130,7 +130,7 @@ describe('Movements', () => {
   })
 
   it('filters by type from the URL', async () => {
-    const { respond, rows } = await setup('/movimentacoes?type=output')
+    const { respond, rows } = await setup('/movements?type=output')
     await respond()
 
     expect(rows()).toHaveLength(4)
@@ -146,14 +146,14 @@ describe('Movements', () => {
     )!
     entries.click()
     await fixture.whenStable()
-    expect(TestBed.inject(Router).url).toBe('/movimentacoes?type=input')
+    expect(TestBed.inject(Router).url).toBe('/movements?type=input')
 
     const select = element.querySelector<HTMLSelectElement>('[data-testid="product-filter"]')!
     select.value = 'p-2'
     select.dispatchEvent(new Event('change'))
     await fixture.whenStable()
 
-    expect(TestBed.inject(Router).url).toBe('/movimentacoes?type=input&product=p-2')
+    expect(TestBed.inject(Router).url).toBe('/movements?type=input&product=p-2')
     expect(element.textContent).toContain('Nenhuma movimentação encontrada')
     expect(rows()).toHaveLength(1)
   })

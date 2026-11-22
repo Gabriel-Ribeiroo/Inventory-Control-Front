@@ -25,6 +25,6 @@ describe('Heading', () => {
 
     const link = element.querySelector('a')
     expect(link?.textContent).toContain('Nova movimentação')
-    expect(link?.getAttribute('href')).toBe('/movimentacoes')
+    expect(link?.getAttribute('href')).toBe('/movements')
   })
 })

@@ -39,6 +39,6 @@ describe('Hero', () => {
     const element = await render()
 
     const hrefs = [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/produtos', '/movimentacoes'])
+    expect(hrefs).toEqual(['/products', '/movements'])
   })
 })

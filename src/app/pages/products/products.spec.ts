@@ -26,13 +26,13 @@ const products: Product[] = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 describe('Products', () => {
-  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/produtos') {
+  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/products') {
     await TestBed.configureTestingModule({
       imports: [Products],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'produtos', component: Products }], withComponentInputBinding()),
+        provideRouter([{ path: 'products', component: Products }], withComponentInputBinding()),
         { provide: AuthService, useValue: { user: signal({ role }) } },
       ],
     }).compileComponents()
@@ -110,14 +110,14 @@ describe('Products', () => {
     input.dispatchEvent(new Event('input'))
     await fixture.whenStable()
 
-    expect(TestBed.inject(Router).url).toBe('/produtos?search=produto%2007')
+    expect(TestBed.inject(Router).url).toBe('/products?search=produto%2007')
 
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Produto 07')
   })
 
   it('sends the status and category from the URL to the API', async () => {
-    const { http, fixture, rows } = await setup('Admin', '/produtos?status=inactive&category=c-1')
+    const { http, fixture, rows } = await setup('Admin', '/products?status=inactive&category=c-1')
 
     const req = http.expectOne(
       (r) => r.url === `${API_URL}/api/products` && r.params.get('isActive') === 'false',
@@ -141,7 +141,7 @@ describe('Products', () => {
     button.click()
     await fixture.whenStable()
 
-    expect(TestBed.inject(Router).url).toBe('/produtos?status=inactive')
+    expect(TestBed.inject(Router).url).toBe('/products?status=inactive')
     const req = http.expectOne((r) => r.params.get('isActive') === 'false')
     req.flush({ products: [] })
   })

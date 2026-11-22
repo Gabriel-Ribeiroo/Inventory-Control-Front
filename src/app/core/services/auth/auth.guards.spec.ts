@@ -38,14 +38,14 @@ describe('auth guards', () => {
     it('lets a logged-in user through', () => {
       loggedIn = true
 
-      expect(run(authGuard, '/produtos')).toBe(true)
+      expect(run(authGuard, '/products')).toBe(true)
     })
 
     it('sends a logged-out user to /login, remembering the requested page', () => {
-      const result = run(authGuard, '/produtos')
+      const result = run(authGuard, '/products')
 
       expect(result).toBeInstanceOf(UrlTree)
-      expect(serialize(result)).toBe('/login?returnUrl=%2Fprodutos')
+      expect(serialize(result)).toBe('/login?returnUrl=%2Fproducts')
     })
   })
 
@@ -67,12 +67,12 @@ describe('auth guards', () => {
   describe('adminGuard', () => {
     it('lets an admin through', () => {
       role = 'Admin'
-      expect(run(adminGuard, '/cadastro')).toBe(true)
+      expect(run(adminGuard, '/register')).toBe(true)
     })
 
     it.each(['Operator', null])('sends role %s to the dashboard', (value) => {
       role = value
-      const result = run(adminGuard, '/cadastro')
+      const result = run(adminGuard, '/register')
       expect(result).toBeInstanceOf(UrlTree)
       expect(serialize(result)).toBe('/dashboard')
     })
