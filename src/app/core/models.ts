@@ -1,7 +1,7 @@
-/** Mirrors Core.Domain.Transaction.TransactionType on the back-end. */
+/** Mirrors Core.Domain.Transaction.TransactionType on the back-end, which serializes enums by name. */
 export enum TransactionType {
-  Input = 1,
-  Output = 2,
+  Input = 'Input',
+  Output = 'Output',
 }
 
 /** Mirrors Core.Domain.Category.Category. */

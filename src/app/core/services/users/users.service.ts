@@ -2,15 +2,14 @@ import { HttpClient } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
 import { map, Observable } from 'rxjs'
 import { API_URL } from '@/app/core/config'
+import { UserRole } from '@/app/core/services/auth/auth.models'
 
-/**
- * Mirrors Core.Usecases.Users.UserResponse.
- * The role is left out: register always creates an Operator, and the API sends the enum as a number.
- */
+/** Mirrors Core.Usecases.Users.UserResponse. The API sends the role by name. */
 export interface RegisteredUser {
   id: string
   email: string
   name: string
+  role: UserRole
   isActive: boolean
 }
 
