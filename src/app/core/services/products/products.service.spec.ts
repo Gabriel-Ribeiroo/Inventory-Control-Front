@@ -44,4 +44,26 @@ describe('ProductsService', () => {
     expect(http.expectOne(`${API_URL}/api/products/p-1/activate`).request.method).toBe('PATCH')
     expect(http.expectOne(`${API_URL}/api/products/p-2/deactivate`).request.method).toBe('PATCH')
   })
+
+  it('creates a product and unwraps it from the response', () => {
+    const service = TestBed.inject(ProductsService)
+    const http = TestBed.inject(HttpTestingController)
+    const request = {
+      name: 'Martelo',
+      barcode: '7891234567895',
+      price: 39.9,
+      minimumStock: 5,
+      categoryId: 'c-1',
+    }
+    const created: Product = { ...request, id: 'p-9', currentStock: 0, isActive: true }
+    let result: Product | undefined
+
+    service.create(request).subscribe((p) => (result = p))
+    const req = http.expectOne(`${API_URL}/api/products`)
+    expect(req.request.method).toBe('POST')
+    expect(req.request.body).toEqual(request)
+    req.flush({ product: created })
+
+    expect(result).toEqual(created)
+  })
 })

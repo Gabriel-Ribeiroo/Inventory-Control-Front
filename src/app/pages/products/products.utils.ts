@@ -106,6 +106,23 @@ export function nextSort<K extends string>(
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
 }
 
+/** Same message as Lib.Validators.BarcodeValidator: EAN-13 with 13 digits and a valid check digit. Null when valid. */
+export function barcodeError(barcode: string): string | null {
+  if (barcode.length !== 13) return 'O código de barras deve conter 13 dígitos.'
+  if (!/^\d{13}$/.test(barcode)) return 'O código de barras deve conter apenas números.'
+
+  // Weights alternate 1, 3, 1, 3... over the first 12 digits
+  const sum = [...barcode.slice(0, 12)].reduce((acc, d, i) => acc + Number(d) * (i % 2 ? 3 : 1), 0)
+  const expected = (10 - (sum % 10)) % 10
+  return Number(barcode[12]) === expected ? null : 'Dígito verificador inválido.'
+}
+
+/** True when the number has at most 2 decimal places (tolerates floating point noise like 0.1 + 0.2). */
+export function hasAtMostTwoDecimals(value: number): boolean {
+  const cents = value * 100
+  return Math.abs(cents - Math.round(cents)) < 1e-6
+}
+
 /** Lowercases and strips accents, for case and accent insensitive search. */
 export function normalize(text: string): string {
   // NFD splits "ç" into "c" + a combining mark (\p{M}), which is then dropped

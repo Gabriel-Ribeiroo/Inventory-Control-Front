@@ -1,6 +1,8 @@
 import { Product } from '@/app/core/models'
 import {
+  barcodeError,
   filterProducts,
+  hasAtMostTwoDecimals,
   nextSort,
   parseStatus,
   sortProducts,
@@ -120,6 +122,44 @@ describe('toProductQuery', () => {
     expect(toProductQuery('all', '')).toEqual({})
     expect(toProductQuery('active', 'c-1')).toEqual({ isActive: true, categoryId: 'c-1' })
     expect(toProductQuery('inactive', '')).toEqual({ isActive: false })
-    expect(toProductQuery('low', 'c-1')).toEqual({ isActive: true, lowStock: true, categoryId: 'c-1' })
+    expect(toProductQuery('low', 'c-1')).toEqual({
+      isActive: true,
+      lowStock: true,
+      categoryId: 'c-1',
+    })
+  })
+})
+
+describe('barcodeError', () => {
+  it('accepts a valid EAN-13', () => {
+    expect(barcodeError('7891234567895')).toBeNull()
+    expect(barcodeError('4006381333931')).toBeNull()
+  })
+
+  it('rejects the wrong length', () => {
+    expect(barcodeError('789123456789')).toBe('O código de barras deve conter 13 dígitos.')
+    expect(barcodeError('')).toBe('O código de barras deve conter 13 dígitos.')
+  })
+
+  it('rejects non-digits', () => {
+    expect(barcodeError('78912345678a5')).toBe('O código de barras deve conter apenas números.')
+  })
+
+  it('rejects a wrong check digit', () => {
+    expect(barcodeError('7891234567890')).toBe('Dígito verificador inválido.')
+  })
+})
+
+describe('hasAtMostTwoDecimals', () => {
+  it('accepts up to 2 decimal places, ignoring floating point noise', () => {
+    expect(hasAtMostTwoDecimals(10)).toBe(true)
+    expect(hasAtMostTwoDecimals(39.9)).toBe(true)
+    expect(hasAtMostTwoDecimals(0.1 + 0.2)).toBe(true)
+    expect(hasAtMostTwoDecimals(19.99)).toBe(true)
+  })
+
+  it('rejects more than 2 decimal places', () => {
+    expect(hasAtMostTwoDecimals(1.005)).toBe(false)
+    expect(hasAtMostTwoDecimals(9.999)).toBe(false)
   })
 })

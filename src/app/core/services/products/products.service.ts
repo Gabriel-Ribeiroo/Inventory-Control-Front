@@ -10,6 +10,20 @@ interface GetAllProductsResponse {
 }
 
 /** Mirrors the query string of GET /api/products (Core.Usecases.Products.GetAll.GetAllProductsQuery). Omitted fields are not filtered. */
+/** Mirrors Core.Usecases.Products.Create.CreateProductResponse. */
+interface CreateProductResponse {
+  product: Product
+}
+
+/** Mirrors Adapters.In.Controllers.Products.Dtos.CreateDTO. */
+export interface CreateProductRequest {
+  name: string
+  barcode: string
+  price: number
+  minimumStock: number
+  categoryId: string
+}
+
 export interface ProductQuery {
   isActive?: boolean
   /** true: only products below the minimum stock; false: only products at or above it. */
@@ -31,6 +45,11 @@ export class ProductsService {
     return this.http
       .get<GetAllProductsResponse>(this.url, { params })
       .pipe(map((res) => res.products))
+  }
+
+  /** Admin only. The product is created active and with no stock. */
+  create(request: CreateProductRequest): Observable<Product> {
+    return this.http.post<CreateProductResponse>(this.url, request).pipe(map((res) => res.product))
   }
 
   /** Admin only. */

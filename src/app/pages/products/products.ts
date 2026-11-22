@@ -10,6 +10,13 @@ import {
   signal,
   untracked,
 } from '@angular/core'
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { forkJoin, Observable, of, Subscription } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/http-error'
@@ -21,7 +28,9 @@ import { stockPercent } from '@/app/pages/dashboard/dashboard.utils'
 import { Icon, IconName } from '@/app/shared/icon/icon'
 import { pageCount, SortDirection, TABLE_IMPORTS } from '@/app/shared/components/table/table'
 import {
+  barcodeError,
   filterProducts,
+  hasAtMostTwoDecimals,
   nextSort,
   parseStatus,
   ProductSort,
@@ -45,10 +54,45 @@ interface SummaryCard {
 
 export const PAGE_SIZE = 10
 
+/** Same limits as Lib.Validators.ProductValidator on the back-end. */
+export const NAME_MIN = 3
+export const NAME_MAX = 100
+export const BARCODE_LENGTH = 13
+
+const REQUIRED_MESSAGES: Record<string, string> = {
+  name: 'Informe o nome do produto.',
+  barcode: 'Informe o código de barras.',
+  price: 'Informe o preço.',
+  minimumStock: 'Informe o estoque mínimo.',
+  categoryId: 'Selecione uma categoria.',
+}
+
+function barcodeValidator(control: AbstractControl<string>): ValidationErrors | null {
+  if (!control.value) return null // left to Validators.required
+  const message = barcodeError(control.value)
+  return message ? { barcode: message } : null
+}
+
+function priceValidator(control: AbstractControl<number | null>): ValidationErrors | null {
+  const value = control.value
+  if (value === null) return null
+  if (value <= 0) return { price: 'O preço deve ser maior que zero.' }
+  if (!hasAtMostTwoDecimals(value)) return { price: 'O preço deve ter no máximo 2 casas decimais.' }
+  return null
+}
+
+function minimumStockValidator(control: AbstractControl<number | null>): ValidationErrors | null {
+  const value = control.value
+  if (value === null) return null
+  if (!Number.isInteger(value)) return { minimumStock: 'Informe um número inteiro.' }
+  if (value < 0) return { minimumStock: 'O estoque mínimo não pode ser negativo.' }
+  return null
+}
+
 @Component({
   selector: 'app-products',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, DecimalPipe, Icon, ...TABLE_IMPORTS],
+  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, Icon, ...TABLE_IMPORTS],
   templateUrl: './products.html',
 })
 export class Products {
@@ -69,6 +113,33 @@ export class Products {
 
   protected readonly products = signal<Product[]>([])
   protected readonly categories = signal<Category[]>([])
+  /** A new product can only go into an active category. */
+  protected readonly activeCategories = computed(() => this.categories().filter((c) => c.isActive))
+
+  // ---- Create form (admin only) ----
+  protected readonly formOpen = signal(false)
+  protected readonly saving = signal(false)
+  protected readonly formError = signal<string | null>(null)
+  /** Name of the last product created, for the confirmation banner. */
+  protected readonly created = signal<string | null>(null)
+  protected readonly nameMax = NAME_MAX
+  protected readonly barcodeLength = BARCODE_LENGTH
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    name: [
+      '',
+      [
+        Validators.required,
+        Validators.pattern(/\S/),
+        Validators.minLength(NAME_MIN),
+        Validators.maxLength(NAME_MAX),
+      ],
+    ],
+    barcode: ['', [Validators.required, barcodeValidator]],
+    price: [null as number | null, [Validators.required, priceValidator]],
+    minimumStock: [0 as number | null, [Validators.required, minimumStockValidator]],
+    categoryId: ['', Validators.required],
+  })
 
   // Filters live in the query string (bound by withComponentInputBinding), so they survive a reload
   // and can be shared as a link. Change them through setFilters(), never directly.
@@ -235,6 +306,72 @@ export class Products {
   protected clearFilters(): void {
     this.setFilters({ search: '', categoryId: '', status: 'all' })
   }
+
+  // ---- Create ----
+
+  protected openForm(): void {
+    if (!this.isAdmin()) return
+    this.created.set(null)
+    // Start with the category being filtered, when there is one and it accepts products
+    const filtered = this.categoryId()
+    if (filtered && this.activeCategories().some((c) => c.id === filtered))
+      this.form.controls.categoryId.setValue(filtered)
+    this.formOpen.set(true)
+  }
+
+  protected closeForm(): void {
+    this.formOpen.set(false)
+    this.formError.set(null)
+    this.form.reset()
+  }
+
+  /** First error message of a control, shown only after the user touched it. */
+  protected fieldError(name: keyof typeof this.form.controls): string | null {
+    const control = this.form.controls[name]
+    if (!control.touched || control.valid) return null
+    const errors = control.errors ?? {}
+    if (errors['required'] || errors['pattern']) return REQUIRED_MESSAGES[name]
+    if (errors['minlength'] || errors['maxlength'])
+      return 'O nome deve ter entre 3 e 100 caracteres.'
+    // Custom validators carry the message as the error value
+    const custom = Object.values(errors).find((v) => typeof v === 'string')
+    return (custom as string | undefined) ?? 'Valor inválido.'
+  }
+
+  protected submit(): void {
+    if (this.saving() || !this.isAdmin()) return
+    if (this.form.invalid) {
+      this.form.markAllAsTouched()
+      return
+    }
+
+    const { name, barcode, price, minimumStock, categoryId } = this.form.getRawValue()
+    this.saving.set(true)
+    this.formError.set(null)
+
+    this.productsApi
+      .create({
+        name: name.trim(),
+        barcode,
+        price: price!,
+        minimumStock: minimumStock!,
+        categoryId,
+      })
+      .subscribe({
+        next: (product) => {
+          this.saving.set(false)
+          this.products.update((list) => [...list, product])
+          this.created.set(product.name)
+          this.closeForm()
+        },
+        error: (err: unknown) => {
+          this.saving.set(false)
+          this.formError.set(apiErrorMessage(err))
+        },
+      })
+  }
+
+  // ---- Activate / deactivate ----
 
   protected isPending(id: string): boolean {
     return this.pending().has(id)

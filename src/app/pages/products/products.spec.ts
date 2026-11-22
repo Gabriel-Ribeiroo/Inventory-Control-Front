@@ -11,6 +11,7 @@ import { Products } from './products'
 
 const categories: Category[] = [
   { id: 'c-1', name: 'Ferramentas', description: null, isActive: true },
+  { id: 'c-2', name: 'Descontinuados', description: null, isActive: false },
 ]
 
 const products: Product[] = Array.from({ length: 12 }, (_, i) => ({
@@ -25,10 +26,7 @@ const products: Product[] = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 describe('Products', () => {
-  async function setup(
-    role: 'Admin' | 'Operator' = 'Admin',
-    url = '/produtos',
-  ) {
+  async function setup(role: 'Admin' | 'Operator' = 'Admin', url = '/produtos') {
     await TestBed.configureTestingModule({
       imports: [Products],
       providers: [
@@ -53,8 +51,35 @@ describe('Products', () => {
     }
     const rows = () =>
       [...element.querySelectorAll('tbody tr')].map((tr) => tr.textContent!.replace(/\s+/g, ' '))
+    const button = (text: string) =>
+      [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent!.includes(text),
+      )
+    const type = (selector: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement>(selector)!
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+    }
+    const choose = (value: string) => {
+      const select = element.querySelector<HTMLSelectElement>(
+        'select[formControlName="categoryId"]',
+      )!
+      select.value = value
+      select.dispatchEvent(new Event('change'))
+    }
+    const submit = () => {
+      element.querySelector('form')!.dispatchEvent(new Event('submit'))
+      TestBed.tick()
+    }
+    const fillValidForm = () => {
+      type('input[formControlName="name"]', '  Martelo de unha  ')
+      type('input[formControlName="barcode"]', '7891234567895')
+      type('input[formControlName="price"]', '39.9')
+      type('input[formControlName="minimumStock"]', '3')
+      choose('c-1')
+    }
 
-    return { fixture, http, element, respond, rows }
+    return { fixture, http, element, respond, rows, button, type, choose, submit, fillValidForm }
   }
 
   afterEach(() => TestBed.inject(HttpTestingController).verify())
@@ -156,5 +181,97 @@ describe('Products', () => {
 
     expect(element.querySelector('thead')!.textContent).not.toContain('Ações')
     expect(element.querySelector('tbody button')).toBeNull()
+  })
+
+  it('lets an admin create a product', async () => {
+    const { element, http, respond, button, submit, fillValidForm } = await setup('Admin')
+    await respond()
+
+    button('Novo produto')!.click()
+    TestBed.tick()
+    fillValidForm()
+    submit()
+
+    const req = http.expectOne(`${API_URL}/api/products`)
+    expect(req.request.method).toBe('POST')
+    expect(req.request.body).toEqual({
+      name: 'Martelo de unha',
+      barcode: '7891234567895',
+      price: 39.9,
+      minimumStock: 3,
+      categoryId: 'c-1',
+    })
+    req.flush({
+      product: { ...req.request.body, id: 'p-99', currentStock: 0, isActive: true },
+    })
+    TestBed.tick()
+
+    expect(element.querySelector('form')).toBeNull()
+    expect(element.textContent).toContain('Produto Martelo de unha cadastrado com sucesso.')
+    expect(element.textContent).toContain('Mostrando 1–10 de 13')
+  })
+
+  it('only offers active categories', async () => {
+    const { element, respond, button } = await setup('Admin')
+    await respond()
+
+    button('Novo produto')!.click()
+    TestBed.tick()
+
+    const options = [
+      ...element.querySelectorAll('select[formControlName="categoryId"] option'),
+    ].map((o) => o.textContent!.trim())
+    expect(options).toContain('Ferramentas')
+    expect(options).not.toContain('Descontinuados')
+  })
+
+  it('does not submit an invalid form and shows the back-end messages', async () => {
+    const { element, respond, button, type, submit } = await setup('Admin')
+    await respond()
+
+    button('Novo produto')!.click()
+    TestBed.tick()
+    type('input[formControlName="name"]', 'ab')
+    type('input[formControlName="barcode"]', '7891234567890')
+    type('input[formControlName="price"]', '1.005')
+    type('input[formControlName="minimumStock"]', '-1')
+    submit()
+
+    const text = element.textContent!
+    expect(text).toContain('O nome deve ter entre 3 e 100 caracteres.')
+    expect(text).toContain('Dígito verificador inválido.')
+    expect(text).toContain('O preço deve ter no máximo 2 casas decimais.')
+    expect(text).toContain('O estoque mínimo não pode ser negativo.')
+    expect(text).toContain('Selecione uma categoria.')
+  })
+
+  it('shows the API error inside the form', async () => {
+    const { element, http, respond, button, submit, fillValidForm } = await setup('Admin')
+    await respond()
+
+    button('Novo produto')!.click()
+    TestBed.tick()
+    fillValidForm()
+    submit()
+
+    http
+      .expectOne(`${API_URL}/api/products`)
+      .flush(
+        { message: 'Já existe um produto com esse código de barras.' },
+        { status: 409, statusText: 'Conflict' },
+      )
+    TestBed.tick()
+
+    expect(element.querySelector('form')).not.toBeNull()
+    expect(element.querySelector('form [role="alert"]')!.textContent).toContain(
+      'Já existe um produto com esse código de barras.',
+    )
+  })
+
+  it('hides the create button from operators', async () => {
+    const { respond, button } = await setup('Operator')
+    await respond()
+
+    expect(button('Novo produto')).toBeUndefined()
   })
 })
