@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
 import { map, Observable } from 'rxjs'
 import { API_URL } from '@/app/core/config'
@@ -22,9 +22,14 @@ export class TransactionsService {
   private readonly http = inject(HttpClient)
   private readonly url = `${API_URL}/api/transactions`
 
-  /** Newest first, as the back-end orders them. */
-  getAll(): Observable<TransactionDetails[]> {
-    return this.http.get<GetAllTransactionsResponse>(this.url).pipe(map((res) => res.transactions))
+  /** Newest first, as the back-end orders them. Without a type, both inputs and outputs come back. */
+  getAll(type?: TransactionType): Observable<TransactionDetails[]> {
+    let params = new HttpParams()
+    if (type) params = params.set('type', type)
+
+    return this.http
+      .get<GetAllTransactionsResponse>(this.url, { params })
+      .pipe(map((res) => res.transactions))
   }
 
   /**

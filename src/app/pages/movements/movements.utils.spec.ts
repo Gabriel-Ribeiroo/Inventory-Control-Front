@@ -7,6 +7,7 @@ import {
   sortMovements,
   stockAfter,
   summarizeMovements,
+  typeQuery,
 } from './movements.utils'
 
 const movement = (
@@ -64,12 +65,18 @@ describe('parseType', () => {
   })
 })
 
-describe('filterMovements', () => {
-  const none = { search: '', type: 'all', productId: '' } as const
+describe('typeQuery', () => {
+  it('maps the filter to the back-end type', () => {
+    expect(typeQuery('input')).toBe(TransactionType.Input)
+    expect(typeQuery('output')).toBe(TransactionType.Output)
+    expect(typeQuery('all')).toBeUndefined()
+  })
+})
 
-  it('filters by type and product', () => {
-    expect(filterMovements(all, { ...none, type: 'input' })).toEqual([glueIn, hammerIn])
-    expect(filterMovements(all, { ...none, type: 'output' })).toEqual([screwOut])
+describe('filterMovements', () => {
+  const none = { search: '', productId: '' } as const
+
+  it('filters by product', () => {
     expect(filterMovements(all, { ...none, productId: 'p-1' })).toEqual([hammerIn])
   })
 

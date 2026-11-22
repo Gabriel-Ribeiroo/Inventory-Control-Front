@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import {
@@ -17,7 +19,7 @@ import {
   Validators,
 } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
-import { forkJoin, startWith, Subscription } from 'rxjs'
+import { forkJoin, Observable, of, startWith, Subscription } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/http-error'
 import { Product, TransactionDetails, TransactionType } from '@/app/core/models'
 import { ProductsService } from '@/app/core/services/products/products.service'
@@ -35,6 +37,7 @@ import {
   stockAfter,
   summarizeMovements,
   TypeFilter,
+  typeQuery,
 } from './movements.utils'
 
 type LoadState = 'loading' | 'error' | 'ready'
@@ -85,13 +88,15 @@ export class Movements {
       .filter((p) => p.isActive)
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })),
   )
-  /** Products that appear in the history, for the filter (includes inactive ones). */
-  protected readonly productOptions = computed(() => {
-    const names = new Map(this.movements().map((m) => [m.transaction.productId, m.productName]))
-    return [...names]
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
-  })
+  /**
+   * Every product, for the filter (includes inactive ones). Not taken from the history, which the
+   * back-end already filtered by type, so the options don't change with it.
+   */
+  protected readonly productOptions = computed(() =>
+    this.products()
+      .map(({ id, name }) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })),
+  )
 
   // ---- Create form (any signed-in user) ----
   protected readonly formOpen = signal(false)
@@ -170,7 +175,6 @@ export class Movements {
     sortMovements(
       filterMovements(this.movements(), {
         search: this.search(),
-        type: this.type(),
         productId: this.productId(),
       }),
       this.sort(),
@@ -190,7 +194,7 @@ export class Movements {
     () => this.search() !== '' || this.type() !== 'all' || this.productId() !== '',
   )
 
-  /** The cards follow the filters, so picking a product shows its own totals. */
+  /** The cards follow the filters, so picking a product or a type shows its own totals. */
   protected readonly summaryCards = computed<SummaryCard[]>(() => {
     const s = summarizeMovements(this.filtered())
     return [
@@ -228,16 +232,29 @@ export class Movements {
   ]
 
   constructor() {
-    this.load()
+    // The type is filtered by the back-end, so changing it fetches the history again
+    effect(() => {
+      const type = typeQuery(this.type())
+      // Products only need fetching once; the retry button reloads them too
+      untracked(() => this.fetch(type, this.products().length === 0))
+    })
   }
 
   protected load(): void {
+    this.fetch(typeQuery(this.type()), true)
+  }
+
+  private fetch(type: TransactionType | undefined, withProducts: boolean): void {
     // Drop a request still in flight so a slower, older response can't overwrite the newer one
     this.request?.unsubscribe()
     this.state.set('loading')
     this.loadError.set(null)
 
-    this.request = forkJoin([this.transactionsApi.getAll(), this.productsApi.getAll()]).subscribe({
+    const products$: Observable<Product[]> = withProducts
+      ? this.productsApi.getAll()
+      : of(this.products())
+
+    this.request = forkJoin([this.transactionsApi.getAll(type), products$]).subscribe({
       next: ([movements, products]) => {
         this.movements.set(movements)
         this.products.set(products)
@@ -343,7 +360,10 @@ export class Movements {
       .subscribe({
         next: (movement) => {
           this.saving.set(false)
-          this.movements.update((list) => [movement, ...list])
+          // Only list it when it matches the type the history was fetched with
+          const listed = typeQuery(this.type())
+          if (!listed || listed === movement.transaction.type)
+            this.movements.update((list) => [movement, ...list])
           // The back-end already moved the stock; mirror it so the next movement validates against it
           this.products.update((list) =>
             list.map((p) =>

@@ -37,6 +37,14 @@ describe('TransactionsService', () => {
     expect(result).toEqual([movement])
   })
 
+  it('sends the type filter in the query string', () => {
+    const service = TestBed.inject(TransactionsService)
+    const http = TestBed.inject(HttpTestingController)
+
+    service.getAll(TransactionType.Output).subscribe()
+    http.expectOne(`${API_URL}/api/transactions?type=Output`).flush({ transactions: [] })
+  })
+
   it('creates a transaction with POST', () => {
     const service = TestBed.inject(TransactionsService)
     const http = TestBed.inject(HttpTestingController)

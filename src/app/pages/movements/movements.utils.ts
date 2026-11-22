@@ -10,9 +10,9 @@ export interface MovementSort {
   direction: SortDirection
 }
 
+/** Filters applied on the client; the type is filtered by the back-end (see typeQuery). */
 export interface MovementFilters {
   search: string
-  type: TypeFilter
   productId: string
 }
 
@@ -32,7 +32,14 @@ export function parseType(value: string | null | undefined): TypeFilter {
   return TYPE_FILTERS.includes(value as TypeFilter) ? (value as TypeFilter) : 'all'
 }
 
-/** Searches by product, user or note (case and accent insensitive) and applies the type and product filters. */
+/** The `type` query param of GET /api/transactions for a filter; undefined brings both types. */
+export function typeQuery(filter: TypeFilter): TransactionType | undefined {
+  if (filter === 'input') return TransactionType.Input
+  if (filter === 'output') return TransactionType.Output
+  return undefined
+}
+
+/** Searches by product, user or note (case and accent insensitive) and applies the product filter. */
 export function filterMovements(
   movements: TransactionDetails[],
   filters: MovementFilters,
@@ -40,8 +47,6 @@ export function filterMovements(
   const term = normalize(filters.search.trim())
 
   return movements.filter(({ transaction: t, productName, username }) => {
-    if (filters.type === 'input' && t.type !== TransactionType.Input) return false
-    if (filters.type === 'output' && t.type !== TransactionType.Output) return false
     if (filters.productId && t.productId !== filters.productId) return false
     if (!term) return true
     return [productName, username, t.description ?? ''].some((text) =>

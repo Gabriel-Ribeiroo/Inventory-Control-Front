@@ -65,8 +65,8 @@ describe('Movements', () => {
     const http = TestBed.inject(HttpTestingController)
     const element = fixture.nativeElement as HTMLElement
 
-    const respond = async () => {
-      http.expectOne(`${API_URL}/api/transactions`).flush({ transactions: movements })
+    const respond = async (list = movements, transactionsUrl = `${API_URL}/api/transactions`) => {
+      http.expectOne(transactionsUrl).flush({ transactions: list })
       http.expectOne(`${API_URL}/api/products`).flush({ products })
       await fixture.whenStable()
     }
@@ -129,16 +129,17 @@ describe('Movements', () => {
     expect(cards[2]).toContain('22')
   })
 
-  it('filters by type from the URL', async () => {
+  it('asks the back-end for the type in the URL', async () => {
+    const outputs = movements.filter((m) => m.transaction.type === TransactionType.Output)
     const { respond, rows } = await setup('/movements?type=output')
-    await respond()
+    await respond(outputs, `${API_URL}/api/transactions?type=Output`)
 
     expect(rows()).toHaveLength(4)
     expect(rows().every((r) => r.includes('Saída'))).toBe(true)
   })
 
   it('writes the type and product filters to the URL', async () => {
-    const { element, respond, fixture, rows } = await setup()
+    const { element, http, respond, fixture, rows } = await setup()
     await respond()
 
     const entries = [...element.querySelectorAll<HTMLButtonElement>('[role="group"] button')].find(
@@ -147,6 +148,13 @@ describe('Movements', () => {
     entries.click()
     await fixture.whenStable()
     expect(TestBed.inject(Router).url).toBe('/movements?type=input')
+
+    // Fetches the history again filtered by the back-end; the products are not fetched again
+    const inputs = movements.filter((m) => m.transaction.type === TransactionType.Input)
+    http.expectOne(`${API_URL}/api/transactions?type=Input`).flush({ transactions: inputs })
+    http.expectNone(`${API_URL}/api/products`)
+    await fixture.whenStable()
+    expect(rows()).toHaveLength(8)
 
     const select = element.querySelector<HTMLSelectElement>('[data-testid="product-filter"]')!
     select.value = 'p-2'
