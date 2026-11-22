@@ -41,12 +41,7 @@ export const routes: Routes = [
       {
         path: 'movimentacoes',
         title: 'Movimentações · Inventory Control',
-        loadComponent: () => import('./pages/placeholder/placeholder').then((m) => m.Placeholder),
-        data: {
-          heading: 'Movimentações',
-          description:
-            'Aqui vai ficar o histórico de entradas e saídas, com o registro de novas movimentações.',
-        },
+        loadComponent: () => import('./pages/movements/movements').then((m) => m.Movements),
       },
     ],
   },

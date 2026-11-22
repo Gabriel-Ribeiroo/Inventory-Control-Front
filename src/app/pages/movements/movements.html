@@ -1,0 +1,482 @@
+<div class="space-y-8">
+  <!-- Heading -->
+  <div class="flex animate-fade-up flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+        Movimentações
+      </h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Registre entradas e saídas e acompanhe o histórico do estoque.
+      </p>
+    </div>
+    <div class="flex items-center gap-2 self-start sm:self-auto">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+        [disabled]="state() === 'loading'"
+        (click)="load()"
+      >
+        <app-icon name="refresh" [size]="16" [class.animate-spin]="state() === 'loading'" />
+        Atualizar
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+        [disabled]="formOpen() || state() !== 'ready'"
+        (click)="openForm()"
+      >
+        <app-icon name="plus" [size]="16" />
+        Nova movimentação
+      </button>
+    </div>
+  </div>
+
+  <!-- Create form -->
+  @if (formOpen()) {
+    <section class="animate-fade-up rounded-2xl border border-indigo-200 bg-white p-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 class="font-semibold text-slate-900">Nova movimentação</h2>
+          <p class="mt-0.5 text-sm text-slate-500">
+            O estoque do produto é atualizado assim que a movimentação é registrada.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Fechar formulário"
+          (click)="closeForm()"
+        >
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <form class="mt-5 space-y-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (formError(); as message) {
+          <div
+            role="alert"
+            class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
+          >
+            <app-icon name="alert" [size]="18" class="mt-px" />
+            <span>{{ message }}</span>
+          </div>
+        }
+
+        <!-- Type -->
+        <div>
+          <span class="text-sm font-medium text-slate-700">Tipo</span>
+          <div class="mt-1.5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo">
+            @for (option of typeChoices; track option.value) {
+              @let selected = formValue().type === option.value;
+              @let isInput = option.value === TransactionType.Input;
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="selected"
+                class="flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition"
+                [class]="
+                  selected
+                    ? isInput
+                      ? 'border-emerald-300 bg-emerald-50 ring-4 ring-emerald-100'
+                      : 'border-amber-300 bg-amber-50 ring-4 ring-amber-100'
+                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                "
+                (click)="setType(option.value)"
+              >
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-lg"
+                  [class]="
+                    isInput ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                  "
+                >
+                  <app-icon [name]="option.icon" [size]="18" />
+                </span>
+                <span>
+                  <span class="block text-sm font-medium text-slate-900">{{ option.label }}</span>
+                  <span class="block text-xs text-slate-500">{{ option.hint }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-3">
+          <label class="block md:col-span-2">
+            <span class="text-sm font-medium text-slate-700">Produto</span>
+            <select
+              formControlName="productId"
+              class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            >
+              <option value="" disabled>Selecione...</option>
+              @for (product of activeProducts(); track product.id) {
+                <option [value]="product.id">
+                  {{ product.name }} ({{ product.currentStock }} em estoque)
+                </option>
+              }
+            </select>
+            @if (activeProducts().length === 0) {
+              <span class="mt-1.5 block text-xs text-amber-600">
+                Nenhum produto ativo. Cadastre ou ative um produto primeiro.
+              </span>
+            }
+            @if (fieldError('productId'); as error) {
+              <span class="mt-1.5 block text-xs text-rose-600">{{ error }}</span>
+            }
+          </label>
+
+          <label class="block">
+            <span class="text-sm font-medium text-slate-700">Quantidade</span>
+            <input
+              type="number"
+              formControlName="quantity"
+              placeholder="0"
+              min="1"
+              step="1"
+              class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm tabular-nums outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+            />
+            @if (fieldError('quantity'); as error) {
+              <span class="mt-1.5 block text-xs text-rose-600">{{ error }}</span>
+            }
+          </label>
+        </div>
+
+        @if (selectedProduct(); as product) {
+          <div
+            class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600"
+            data-testid="stock-preview"
+          >
+            <span>
+              Estoque atual: <strong class="text-slate-900">{{ product.currentStock }}</strong>
+            </span>
+            <span>
+              Mínimo: <strong class="text-slate-900">{{ product.minimumStock }}</strong>
+            </span>
+            @let after = preview();
+            @if (after !== null) {
+              <span>
+                Após a movimentação:
+                <strong
+                  [class]="
+                    after <= 0
+                      ? 'text-rose-600'
+                      : after < product.minimumStock
+                        ? 'text-amber-600'
+                        : 'text-slate-900'
+                  "
+                >
+                  {{ after }}
+                </strong>
+              </span>
+            }
+          </div>
+        }
+
+        <label class="block">
+          <span class="text-sm font-medium text-slate-700">
+            Observação <span class="font-normal text-slate-400">(opcional)</span>
+          </span>
+          <textarea
+            formControlName="description"
+            rows="2"
+            placeholder="Ex.: Nota fiscal 1234, pedido do cliente..."
+            [attr.maxlength]="descriptionMax"
+            class="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+          ></textarea>
+          <span class="mt-1 flex justify-between text-xs">
+            <span class="text-rose-600">{{ fieldError('description') }}</span>
+            <span class="text-slate-400 tabular-nums">
+              {{ formValue().description?.length ?? 0 }}/{{ descriptionMax }}
+            </span>
+          </span>
+        </label>
+
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            (click)="closeForm()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60"
+            [disabled]="saving()"
+          >
+            @if (saving()) {
+              <app-icon name="refresh" [size]="16" class="animate-spin" />
+              Registrando...
+            } @else {
+              Registrar movimentação
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (created(); as movement) {
+    <div
+      class="flex animate-fade-up items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+      role="status"
+    >
+      <app-icon name="check" [size]="16" />
+      <span class="flex-1">
+        {{ movement.transaction.type === TransactionType.Input ? 'Entrada' : 'Saída' }} de
+        <strong class="font-semibold">{{ movement.transaction.quantity }}</strong>
+        {{ movement.transaction.quantity === 1 ? 'unidade' : 'unidades' }} de
+        <strong class="font-semibold">{{ movement.productName }}</strong> registrada com sucesso.
+      </span>
+      <button
+        type="button"
+        class="rounded p-1 hover:bg-emerald-100"
+        aria-label="Fechar"
+        (click)="created.set(null)"
+      >
+        <app-icon name="close" [size]="14" />
+      </button>
+    </div>
+  }
+
+  <!-- Summary -->
+  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @for (card of summaryCards(); track card.label; let i = $index) {
+      <article
+        class="animate-fade-up rounded-2xl border border-slate-200/80 bg-white p-5"
+        [style.animation-delay.ms]="80 + i * 70"
+      >
+        <span class="grid size-11 place-items-center rounded-xl" [class]="card.classes">
+          <app-icon [name]="card.icon" [size]="22" />
+        </span>
+        @if (state() === 'loading') {
+          <div class="mt-4 h-9 w-16 animate-pulse rounded-lg bg-slate-100"></div>
+        } @else {
+          <p class="mt-4 text-3xl font-semibold tracking-tight text-slate-900">
+            {{ card.value | number }}
+          </p>
+        }
+        <p class="mt-1 text-sm font-medium text-slate-600">{{ card.label }}</p>
+      </article>
+    }
+  </section>
+
+  <!-- Table card -->
+  <section
+    class="animate-fade-up overflow-hidden rounded-2xl border border-slate-200/80 bg-white"
+    style="animation-delay: 360ms"
+  >
+    <!-- Toolbar -->
+    <div class="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center">
+      <label class="relative w-full lg:max-w-xs">
+        <span class="sr-only">Buscar movimentação</span>
+        <span
+          class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400"
+        >
+          <app-icon name="search" [size]="16" />
+        </span>
+        <input
+          type="search"
+          placeholder="Buscar por produto, usuário ou observação..."
+          class="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+          [value]="search()"
+          (input)="setFilters({ search: $any($event.target).value }, true)"
+        />
+      </label>
+
+      <label class="w-full lg:w-56">
+        <span class="sr-only">Produto</span>
+        <select
+          class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+          data-testid="product-filter"
+          [value]="productId()"
+          (change)="setFilters({ productId: $any($event.target).value })"
+        >
+          <option value="">Todos os produtos</option>
+          @for (product of productOptions(); track product.id) {
+            <option [value]="product.id">{{ product.name }}</option>
+          }
+        </select>
+      </label>
+
+      <div
+        class="flex w-full overflow-x-auto rounded-lg bg-slate-100 p-1 lg:ml-auto lg:w-auto"
+        role="group"
+        aria-label="Filtrar por tipo"
+      >
+        @for (option of typeOptions; track option.value) {
+          <button
+            type="button"
+            class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition"
+            [class]="
+              type() === option.value
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-900'
+            "
+            [attr.aria-pressed]="type() === option.value"
+            (click)="setFilters({ type: option.value })"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @switch (state()) {
+      @case ('error') {
+        <div class="flex flex-col items-center px-6 py-16 text-center">
+          <span class="grid size-12 place-items-center rounded-full bg-rose-50 text-rose-600">
+            <app-icon name="alert" [size]="24" />
+          </span>
+          <h2 class="mt-4 font-semibold text-slate-900">
+            Não foi possível carregar as movimentações
+          </h2>
+          <p class="mt-1 text-sm text-slate-500">{{ loadError() }}</p>
+          <button
+            type="button"
+            class="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+            (click)="load()"
+          >
+            <app-icon name="refresh" [size]="16" /> Tentar novamente
+          </button>
+        </div>
+      }
+
+      @default {
+        <app-table>
+          <thead appTableHeader>
+            <tr appTableRow>
+              <th appTableHead>
+                <button appTableSort [direction]="sortDirection('date')" (click)="sortBy('date')">
+                  Data
+                </button>
+              </th>
+              <th appTableHead>
+                <button
+                  appTableSort
+                  [direction]="sortDirection('product')"
+                  (click)="sortBy('product')"
+                >
+                  Produto
+                </button>
+              </th>
+              <th appTableHead>Tipo</th>
+              <th appTableHead class="text-right">
+                <button
+                  appTableSort
+                  [direction]="sortDirection('quantity')"
+                  (click)="sortBy('quantity')"
+                >
+                  Quantidade
+                </button>
+              </th>
+              <th appTableHead>
+                <button appTableSort [direction]="sortDirection('user')" (click)="sortBy('user')">
+                  Usuário
+                </button>
+              </th>
+              <th appTableHead>Observação</th>
+            </tr>
+          </thead>
+
+          <tbody appTableBody>
+            @if (state() === 'loading') {
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <tr appTableRow>
+                  <td appTableCell colspan="6">
+                    <div class="h-8 animate-pulse rounded-lg bg-slate-100"></div>
+                  </td>
+                </tr>
+              }
+            } @else {
+              @for (item of rows(); track item.transaction.id) {
+                @let isInput = item.transaction.type === TransactionType.Input;
+                <tr appTableRow>
+                  <td appTableCell class="tabular-nums">
+                    <p class="text-slate-900">
+                      {{ item.transaction.createdAt | date: 'dd/MM/yyyy' }}
+                    </p>
+                    <p class="text-xs text-slate-400">
+                      {{ item.transaction.createdAt | date: 'HH:mm' }}
+                    </p>
+                  </td>
+                  <td appTableCell class="font-medium text-slate-900">{{ item.productName }}</td>
+                  <td appTableCell>
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+                      [class]="
+                        isInput
+                          ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                          : 'bg-amber-50 text-amber-700 ring-amber-600/20'
+                      "
+                    >
+                      <app-icon [name]="isInput ? 'arrow-in' : 'arrow-out'" [size]="12" />
+                      {{ isInput ? 'Entrada' : 'Saída' }}
+                    </span>
+                  </td>
+                  <td
+                    appTableCell
+                    class="text-right font-semibold tabular-nums"
+                    [class]="isInput ? 'text-emerald-600' : 'text-amber-600'"
+                  >
+                    {{ isInput ? '+' : '−' }}{{ item.transaction.quantity | number }}
+                  </td>
+                  <td appTableCell>{{ item.username }}</td>
+                  <td appTableCell class="max-w-xs">
+                    @if (item.transaction.description; as note) {
+                      <span class="block truncate" [title]="note">{{ note }}</span>
+                    } @else {
+                      <span class="text-slate-300">—</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr appTableRow>
+                  <td appTableCell colspan="6">
+                    <div class="flex flex-col items-center py-12 text-center whitespace-normal">
+                      <span
+                        class="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-400"
+                      >
+                        <app-icon name="swap" [size]="24" />
+                      </span>
+                      @if (hasFilters()) {
+                        <p class="mt-4 font-medium text-slate-900">
+                          Nenhuma movimentação encontrada
+                        </p>
+                        <p class="mt-1 text-sm text-slate-500">
+                          Tente ajustar a busca ou os filtros.
+                        </p>
+                        <button
+                          type="button"
+                          class="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                          (click)="clearFilters()"
+                        >
+                          Limpar filtros
+                        </button>
+                      } @else {
+                        <p class="mt-4 font-medium text-slate-900">
+                          Nenhuma movimentação registrada
+                        </p>
+                        <p class="mt-1 text-sm text-slate-500">
+                          Use o botão "Nova movimentação" para registrar a primeira entrada.
+                        </p>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </app-table>
+
+        @if (state() === 'ready') {
+          <app-table-pagination
+            [page]="currentPage()"
+            [pageSize]="pageSize"
+            [total]="filtered().length"
+            (pageChange)="page.set($event)"
+          />
+        }
+      }
+    }
+  </section>
+</div>
