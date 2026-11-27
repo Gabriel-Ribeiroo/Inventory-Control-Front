@@ -257,15 +257,38 @@ describe('Products', () => {
     http
       .expectOne(`${API_URL}/api/products`)
       .flush(
-        { message: 'Já existe um produto com esse código de barras.' },
-        { status: 409, statusText: 'Conflict' },
+        { message: 'A categoria informada não existe.' },
+        { status: 400, statusText: 'Bad Request' },
       )
     TestBed.tick()
 
     expect(element.querySelector('form')).not.toBeNull()
     expect(element.querySelector('form [role="alert"]')!.textContent).toContain(
-      'Já existe um produto com esse código de barras.',
+      'A categoria informada não existe.',
     )
+  })
+
+  it('flags the barcode field when the product already exists', async () => {
+    const { element, http, respond, button, submit, fillValidForm } = await setup('Admin')
+    await respond()
+
+    button('Novo produto')!.click()
+    TestBed.tick()
+    fillValidForm()
+    submit()
+
+    http
+      .expectOne(`${API_URL}/api/products`)
+      .flush(
+        { message: 'Já existe um produto com este código de barras.' },
+        { status: 409, statusText: 'Conflict' },
+      )
+    TestBed.tick()
+
+    const barcodeField = element.querySelector('input[formControlName="barcode"]')!.closest('label')!
+    expect(element.querySelector('form')).not.toBeNull()
+    expect(element.querySelector('form [role="alert"]')).toBeNull()
+    expect(barcodeField.textContent).toContain('Já existe um produto com este código de barras.')
   })
 
   it('hides the create button from operators', async () => {

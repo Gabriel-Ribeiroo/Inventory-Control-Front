@@ -74,9 +74,10 @@
             @if (form.controls.name.touched && form.controls.name.invalid) {
               <span class="mt-1.5 block text-xs text-rose-600">
                 {{
-                  form.controls.name.hasError('required') || form.controls.name.hasError('pattern')
-                    ? 'Informe o nome da categoria.'
-                    : 'O nome deve ter entre 3 e 50 caracteres.'
+                  form.controls.name.getError('conflict') ??
+                    (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')
+                      ? 'Informe o nome da categoria.'
+                      : 'O nome deve ter entre 3 e 50 caracteres.')
                 }}
               </span>
             }

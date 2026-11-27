@@ -19,7 +19,7 @@ import {
 } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { forkJoin, Observable, of, Subscription } from 'rxjs'
-import { apiErrorMessage } from '@/app/core/http-error'
+import { apiErrorMessage, isConflict } from '@/app/core/http-error'
 import { Category, Product } from '@/app/core/models'
 import { AuthService } from '@/app/core/services/auth/auth.service'
 import { CategoriesService } from '@/app/core/services/categories/categories.service'
@@ -366,6 +366,13 @@ export class Products {
         },
         error: (err: unknown) => {
           this.saving.set(false)
+          if (isConflict(err)) {
+            // The only uniqueness rule for products is the barcode: flag the field itself
+            const barcode = this.form.controls.barcode
+            barcode.setErrors({ conflict: apiErrorMessage(err) })
+            barcode.markAsTouched()
+            return
+          }
           this.formError.set(apiErrorMessage(err))
         },
       })

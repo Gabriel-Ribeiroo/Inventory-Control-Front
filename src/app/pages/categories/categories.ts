@@ -11,7 +11,7 @@ import {
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { forkJoin } from 'rxjs'
-import { apiErrorMessage } from '@/app/core/http-error'
+import { apiErrorMessage, isConflict } from '@/app/core/http-error'
 import { Category, Product } from '@/app/core/models'
 import { AuthService } from '@/app/core/services/auth/auth.service'
 import { CategoriesService } from '@/app/core/services/categories/categories.service'
@@ -258,6 +258,13 @@ export class Categories {
         },
         error: (err: unknown) => {
           this.saving.set(false)
+          if (isConflict(err)) {
+            // A category with this name already exists: flag the field itself
+            const name = this.form.controls.name
+            name.setErrors({ conflict: apiErrorMessage(err) })
+            name.markAsTouched()
+            return
+          }
           this.formError.set(apiErrorMessage(err))
         },
       })

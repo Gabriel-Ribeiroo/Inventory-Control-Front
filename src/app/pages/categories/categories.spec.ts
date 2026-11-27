@@ -199,15 +199,37 @@ describe('Categories', () => {
     http
       .expectOne(`${API_URL}/api/categories`)
       .flush(
-        { message: 'Já existe uma categoria com esse nome.' },
-        { status: 409, statusText: 'Conflict' },
+        { message: 'Dados inválidos.' },
+        { status: 400, statusText: 'Bad Request' },
       )
     TestBed.tick()
 
     expect(element.querySelector('form')).not.toBeNull()
-    expect(element.querySelector('form [role="alert"]')!.textContent).toContain(
-      'Já existe uma categoria com esse nome.',
-    )
+    expect(element.querySelector('form [role="alert"]')!.textContent).toContain('Dados inválidos.')
+  })
+
+  it('flags the name field when the category already exists', async () => {
+    const { element, http, respond, button, type } = await setup('Admin')
+    await respond()
+
+    button('Nova categoria')!.click()
+    TestBed.tick()
+    type('input[formControlName="name"]', 'Elétrica')
+    element.querySelector('form')!.dispatchEvent(new Event('submit'))
+    TestBed.tick()
+
+    http
+      .expectOne(`${API_URL}/api/categories`)
+      .flush(
+        { message: 'Já existe uma categoria com este nome.' },
+        { status: 409, statusText: 'Conflict' },
+      )
+    TestBed.tick()
+
+    const nameField = element.querySelector('input[formControlName="name"]')!.closest('label')!
+    expect(element.querySelector('form')).not.toBeNull()
+    expect(element.querySelector('form [role="alert"]')).toBeNull()
+    expect(nameField.textContent).toContain('Já existe uma categoria com este nome.')
   })
 
   it('hides the create button and actions column from operators', async () => {

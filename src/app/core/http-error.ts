@@ -9,3 +9,8 @@ export function apiErrorMessage(err: unknown): string {
   }
   return 'Ocorreu um erro inesperado. Tente novamente.'
 }
+
+/** True when the API refused the request with 409 Conflict (e.g. a duplicated name or barcode). */
+export function isConflict(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 409
+}
